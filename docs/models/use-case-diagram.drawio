@@ -1,0 +1,296 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<mxfile>
+  <diagram name="研改总用例图">
+    <mxGraphModel page="1" pageWidth="1580" pageHeight="1520" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="研改系统 - 总用例图" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=16;fontSize=25;fontStyle=1;">
+          <mxGeometry x="20" y="20" width="1530" height="1440" as="geometry" />
+        </mxCell>
+        <mxCell id="g0" value="作业与提交" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="40" y="85" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u1" value="UC-01 发布作业" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="143" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-1" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="145" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-1" parent="1" edge="1" source="teacher-1" target="u1" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u2" value="UC-02 修订已发布作业要求" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="198" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-2" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="200" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-2" parent="1" edge="1" source="teacher-2" target="u2" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u3" value="UC-03 查看作业要求" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="253" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-3" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="255" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-3" parent="1" edge="1" source="student-3" target="u3" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u4" value="UC-04 首次提交作品" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="308" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-4" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="310" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-4" parent="1" edge="1" source="student-4" target="u4" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u5" value="UC-05 替换已提交作品" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="363" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-5" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="365" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-5" parent="1" edge="1" source="student-5" target="u5" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u6" value="UC-06 核对提交回执" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="418" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-6" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="420" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-6" parent="1" edge="1" source="student-6" target="u6" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="作业答疑" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="790" y="85" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u7" value="UC-07 提交作业疑问" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="143" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-7" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="145" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-7" parent="1" edge="1" source="student-7" target="u7" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u8" value="UC-08 发布统一答复" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="198" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-8" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1371" y="200" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-8" parent="1" edge="1" source="teacher-8" target="u8" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-8" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1449" y="200" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-8" parent="1" edge="1" source="assistant-8" target="u8" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u9" value="UC-09 查看统一答复" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="253" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-9" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="255" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-9" parent="1" edge="1" source="student-9" target="u9" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" value="互评分配与身份" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="40" y="535" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u10" value="UC-10 检查评阅人数" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="593" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-10" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="595" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-10" parent="1" edge="1" source="teacher-10" target="u10" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-10" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="699" y="595" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-10" parent="1" edge="1" source="assistant-10" target="u10" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u11" value="UC-11 分配并发布互评任务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="648" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-11" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="650" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-11" parent="1" edge="1" source="teacher-11" target="u11" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-11" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="699" y="650" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-11" parent="1" edge="1" source="assistant-11" target="u11" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u12" value="UC-12 查看本人评阅任务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="703" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-12" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="705" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-12" parent="1" edge="1" source="student-12" target="u12" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u13" value="UC-13 核对作品及评阅人身份" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="758" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-13" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="760" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-13" parent="1" edge="1" source="teacher-13" target="u13" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-13" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="699" y="760" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-13" parent="1" edge="1" source="assistant-13" target="u13" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" value="评阅与反馈" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="790" y="535" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u14" value="UC-14 提交评阅意见" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="593" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-14" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="595" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-14" parent="1" edge="1" source="student-14" target="u14" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u15" value="UC-15 按维度和位置查看反馈" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="648" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-15" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="650" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-15" parent="1" edge="1" source="student-15" target="u15" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u16" value="UC-16 针对评语发起追问" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="703" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-16" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="705" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-16" parent="1" edge="1" source="student-16" target="u16" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u17" value="UC-17 匿名回复评语追问" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="758" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-17" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="760" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-17" parent="1" edge="1" source="student-17" target="u17" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" value="漏评与补派" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="40" y="985" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u18" value="UC-18 查看漏评清单" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="1043" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-18" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="1045" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-18" parent="1" edge="1" source="teacher-18" target="u18" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-18" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="699" y="1045" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-18" parent="1" edge="1" source="assistant-18" target="u18" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u19" value="UC-19 补派漏评任务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="248" y="1098" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="mail-19" value="邮件服务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="93" y="1100" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-mail-19" parent="1" edge="1" source="mail-19" target="u19" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-19" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="621" y="1100" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-19" parent="1" edge="1" source="teacher-19" target="u19" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-19" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="699" y="1100" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-19" parent="1" edge="1" source="assistant-19" target="u19" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="g5" value="修订与验收" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
+          <mxGeometry x="790" y="985" width="725" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="u20" value="UC-20 记录反馈处理及修改位置" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="1043" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-20" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="1045" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-20" parent="1" edge="1" source="student-20" target="u20" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u21" value="UC-21 提交修订稿" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="1098" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="student-21" value="学生" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="843" y="1100" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-student-21" parent="1" edge="1" source="student-21" target="u21" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u22" value="UC-22 按评语验收修订" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="1153" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-22" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1371" y="1155" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-22" parent="1" edge="1" source="teacher-22" target="u22" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-22" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1449" y="1155" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-22" parent="1" edge="1" source="assistant-22" target="u22" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="u23" value="UC-23 查看作品版本差异" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="1208" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="teacher-23" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1371" y="1210" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-teacher-23" parent="1" edge="1" source="teacher-23" target="u23" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant-23" value="获授权助教" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1449" y="1210" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-assistant-23" parent="1" edge="1" source="assistant-23" target="u23" value="" style="strokeColor=#000000;endArrow=none;exitX=0.5;exitY=0;entryX=0.95;entryY=0.25;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="publish-check" parent="1" edge="1" source="u11" target="u10" value="«include»" style="strokeColor=#000000;endArrow=none;dashed=1;endArrow=open;endFill=0;exitX=0;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
