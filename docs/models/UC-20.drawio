@@ -1,0 +1,43 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="uc20" name="UC-20">
+    <mxGraphModel dx="1800" dy="880" page="1" pageWidth="1800" pageHeight="880" pageScale="1" grid="1" gridSize="10" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="UC-20 记录反馈处理及修改位置" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=42;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="20" width="1500" height="70" />
+        </mxCell>
+        <mxCell id="system" value="研改 · 课程作品互评与修订平台" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;align=center;verticalAlign=top;spacingTop=25;fontSize=29;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="320" y="150" width="1410" height="640" />
+        </mxCell>
+        <mxCell id="goal" value="记录反馈处理及修改位置" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=28;fontStyle=1;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="400" y="400" width="510" height="140" />
+        </mxCell>
+        <mxCell id="actor" value="学生（作者）" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;align=center;fontSize=25;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="130" y="410" width="64" height="104" />
+        </mxCell>
+        <mxCell id="actor-link" value="" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;edgeStyle=none;noEdgeStyle=1;strokeWidth=2;exitX=1.0;exitY=0.4519230769230769;exitPerimeter=0;entryX=0.002617510179264097;entryY=0.448905393438;entryPerimeter=0;endArrow=none;startArrow=none;" edge="1" parent="1" source="actor" target="goal">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sub0" value="记录采纳情况" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=25;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1190" y="260.0" width="490" height="100" />
+        </mxCell>
+        <mxCell id="relation0" value="«include»" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;edgeStyle=none;noEdgeStyle=1;strokeWidth=2;exitX=0.9005275482802922;exitY=0.20070468919714415;exitPerimeter=0;entryX=0.14735199136679958;entryY=0.8544564599595248;entryPerimeter=0;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;fontSize=23;labelBackgroundColor=#ffffff;verticalAlign=bottom;" edge="1" parent="1" source="goal" target="sub0">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sub1" value="填写处理理由" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=25;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1190" y="420.0" width="490" height="100" />
+        </mxCell>
+        <mxCell id="relation1" value="«include»" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;edgeStyle=none;noEdgeStyle=1;strokeWidth=2;exitX=1.0;exitY=0.5;exitPerimeter=0;entryX=0.0;entryY=0.5;entryPerimeter=0;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;fontSize=23;labelBackgroundColor=#ffffff;verticalAlign=bottom;" edge="1" parent="1" source="goal" target="sub1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="sub2" value="标注修改位置" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;ellipse;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=25;fontStyle=0;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1190" y="580.0" width="490" height="100" />
+        </mxCell>
+        <mxCell id="relation2" value="«extend»" style="fontFamily=Microsoft YaHei;fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;edgeStyle=none;noEdgeStyle=1;strokeWidth=2;exitX=0.14735199136679958;exitY=0.14554354004047582;exitPerimeter=0;entryX=0.9005275482802922;entryY=0.7992953108028559;entryPerimeter=0;dashed=1;dashPattern=6 4;endArrow=open;endFill=0;fontSize=23;labelBackgroundColor=#ffffff;verticalAlign=bottom;" edge="1" parent="1" source="sub2" target="goal">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
