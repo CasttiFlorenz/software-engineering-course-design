@@ -1,0 +1,60 @@
+@startuml
+left to right direction
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 42
+skinparam ranksep 82
+hide circle
+
+title 分析类图汇总草稿 | 互评与修订验收
+caption 当前覆盖 CL-03 和 CL-04 的 UC-10 至 UC-23，灰色共享对象待与 CL-01、CL-02 合并
+
+!includesub class-cl-03.puml!shared
+!includesub class-cl-03.puml!review
+
+package "修订与验收" #F2EDFF {
+  class "修订版本" as RevisionVersion {
+    --
+    校验修订窗口()
+    提交修订稿()
+    列出未回应意见()
+  }
+  class "反馈回应" as FeedbackResponse {
+    采纳状态
+    理由
+    删除说明
+    --
+    记录处理方式()
+    核对修改位置()
+  }
+  class "修订定位" as RevisionLocation {
+    定位类型
+    段落号或页码
+    --
+    核对修订稿位置()
+  }
+  class "修订验收" as RevisionReview <<control>> {
+    --
+    按评语核对修改()
+    对照初稿与修订稿()
+  }
+}
+
+WorkVersion <|-- RevisionVersion
+WorkVersion "1" -- "0..*" RevisionVersion : 依据封存初稿
+RevisionVersion "1" *-- "0..*" FeedbackResponse : 本版回应
+ReviewFeedback "1" -- "0..*" FeedbackResponse : 原评阅意见
+FeedbackResponse "1" *-- "0..1" RevisionLocation : 本版修改位置
+RevisionReview ..> RevisionVersion : 查看所选版本
+RevisionReview ..> ReviewFeedback : 核对原文与评语
+RevisionReview ..> FeedbackResponse : 核对回应
+RevisionReview ..> Discussion : 查阅获准讨论
+
+legend bottom
+  评阅任务与意见引用封存初稿，提交修订不改写初稿或反馈。
+  同一席位只计 1 份有效评阅结果，补派前后的任务属于同一席位。
+  回应同时关联一条原评阅意见和一个修订版本。
+  原段删除或暂不采纳可无修订定位，保留原评语及初稿引用。
+endlegend
+@enduml
