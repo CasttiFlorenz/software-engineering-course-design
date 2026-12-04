@@ -1,0 +1,27 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+hide footbox
+title SQ-01 提交作业疑问（UC-07）
+actor 学生 as S
+boundary 问答区 as UI
+control 作业问答 as Q
+entity 作业问题 as P
+S -> UI: 填写正文并选择实名或匿名
+UI -> Q: 提交问题（作业、正文、身份设置）
+Q -> Q: 核对课程成员、作业访问权和问答状态
+alt 无权提问或问答已关闭
+ Q --> UI: 拒绝提交
+ UI --> S: 显示拒绝原因
+else 正文为空
+ Q --> UI: 提示填写正文
+ UI --> S: 显示补填提示
+else 校验通过
+ Q -> P: 保存作业关联、正文和身份设置\n状态设为待答复
+ P --> Q: 返回问题编号和状态
+ Q --> UI: 返回提交结果
+ UI --> S: 在本人列表显示待答复问题
+end
+note over Q,P: 问题默认仅提问者和授权教学人员可见。\n原问题获准公开时按所选身份设置显示。
+@enduml

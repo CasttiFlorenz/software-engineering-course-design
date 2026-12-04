@@ -1,0 +1,70 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+hide footbox
+title SQ-04 提交并查看定位反馈（UC-12、UC-14、UC-15）
+actor 评阅人 as R
+actor 作者 as A
+boundary 互评页面 as UI
+control 评阅与反馈 as F
+entity 评阅任务 as T
+entity 封存稿 as V
+entity 评阅意见 as N
+R -> UI: 打开我的互评
+UI -> F: 请求本人已发布任务
+F -> T: 核对作业和当前评阅人，读取已发布任务
+T --> F: 返回本人任务
+alt 互评未发布或本人无任务
+ F --> UI: 返回空列表
+ UI --> R: 显示空状态
+else 有本人任务
+ F --> UI: 返回匿名编号、状态和截止时间
+ UI --> R: 显示任务列表
+end
+R -> UI: 打开任务作品或直接访问详情
+UI -> F: 请求匿名封存稿
+F -> T: 核对发布状态和任务归属
+alt 无权打开任务
+ F --> UI: 拒绝访问，不返回作品和身份信息
+else 本人任务
+ F -> V: 读取任务引用的封存版本
+ F --> UI: 返回匿名编号和封存稿
+ UI --> R: 显示作品
+ R -> UI: 选维度、段落或 PDF 页码（也可选整篇）并填写建议
+ UI -> F: 提交评阅意见
+ F -> F: 校验任务归属、时限、维度、范围和正文
+ alt 越权或超出有效时限
+  F --> UI: 按权限或时限规则处理（补派后迟交见 UC-19）
+ else 正文为空或定位无效
+  F --> UI: 提示补填或重选，保留已填字段
+ else 校验通过
+  F -> N: 保存建议、维度、封存版本和定位或整篇标记
+  F --> UI: 确认提交成功
+ end
+ UI --> R: 显示提交结果
+end
+A -> UI: 打开反馈列表并按维度查看
+UI -> F: 请求作品反馈
+F -> F: 检查作品归属及反馈发布状态
+alt 非作者
+ F --> UI: 拒绝访问
+ UI --> A: 显示访问提示
+else 无已发布反馈
+ F --> UI: 返回空列表
+ UI --> A: 显示空状态
+else 作者查看已发布反馈
+ F --> UI: 返回按维度组织的匿名意见
+ A -> UI: 选择一条反馈
+ UI -> F: 请求反馈对应的原文
+ F -> V: 按评阅意见绑定的封存版本读取原稿
+ alt 定位有效
+  F --> UI: 打开封存初稿对应段落或 PDF 页
+ else 整篇反馈
+  F --> UI: 显示整篇标记和整稿入口
+ else 定位不可用
+  F --> UI: 提示无法定位，提供已有摘录与初稿入口
+ end
+ UI --> A: 显示匿名反馈及原文入口
+end
+@enduml
