@@ -1,0 +1,39 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+' Issue #79 | UC-16：作者追问；UC-17：对应评阅人匿名回复。
+title SQ-07 匿名追问与回复（UC-16、UC-17）
+actor 作者 as A
+actor 评阅人 as R
+boundary 讨论页面 as UI
+control 讨论管理 as C
+entity 评阅任务 as K
+entity 评语讨论 as D
+A -> UI: 在某条已发布评语下填写追问
+UI -> C: 提交追问
+C -> C: 核对作业访问权、作者归属、讨论状态及正文
+alt 无权限、讨论关闭或正文为空
+ C --> UI: 提示原因，不新增追问或返回讨论内容
+else 校验通过
+ C -> D: 追加追问、时间及匿名标识，原评语不变
+ D --> C: 保存成功
+ C --> UI: 返回追问结果
+end
+UI --> A: 显示追问结果
+R -> UI: 针对本人评语下的追问填写回复
+UI -> C: 提交回复
+C -> C: 核对作业访问权、追问、讨论状态及正文
+C -> K: 核对是否为对应评阅人及任务是否有效
+K --> C: 返回评阅资格核对结果
+alt 无权限、任务无效、讨论关闭或正文无效
+ C --> UI: 提示原因，不新增回复或返回讨论内容
+else 校验通过
+ C -> D: 在同一讨论串追加回复、时间及匿名标识
+ D --> C: 保存成功
+ C --> UI: 返回匿名回复结果
+end
+UI --> R: 显示回复结果
+@enduml

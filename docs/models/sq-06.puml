@@ -1,0 +1,49 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+' Issue #78 | UC-04/05：首次提交与替换；UC-06：回执及封存版本。
+title SQ-06 提交、替换与核对回执（UC-04、UC-05、UC-06）
+actor 学生 as S
+boundary 提交页面 as UI
+control 提交管理 as C
+entity 提交记录 as R
+entity 作品版本 as V
+S -> UI: 上传文件，确认首次提交或替换
+UI -> C: 提交本人作品（UC-04、UC-05）
+C -> C: 核对权限、文件及作业截止状态
+alt 无权限、文件不合规或已截止／封存
+ C --> UI: 提示原因，不改变已有提交
+else 允许提交
+ C -> R: 查询本人当前提交
+ alt 首次提交
+  C -> R: 保存作品 V1 并生成回执
+ else 替换已有提交
+  C -> R: 保存新版本和新回执，保留旧稿
+ end
+ R -> V: 保存本次作品文件及版本信息
+ V --> R: 返回版本保存结果
+ alt 截止前保存成功
+  R --> C: 返回当前有效版本及回执信息
+  C --> UI: 返回提交编号、文件名、版本、时间和状态
+ else 提交失败
+  R --> C: 不新增有效版本，保留原稿及回执（如有）
+  C --> UI: 提示重试；首次提交仍为未提交
+ end
+end
+UI --> S: 显示提交结果
+S -> UI: 打开本人提交详情
+UI -> C: 请求回执及评阅版本（UC-06）
+C -> C: 核对作业访问权和提交归属
+alt 无权限
+ C --> UI: 拒绝查看他人提交
+else 无有效提交
+ C --> UI: 返回未提交，无成功回执
+else 有本人有效提交
+ C -> R: 读取当前回执及封存版本
+ C --> UI: 返回回执、状态及评阅所用版本（封存后）
+end
+UI --> S: 显示提交详情
+@enduml
