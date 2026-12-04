@@ -6,7 +6,7 @@ skinparam dpi 192
 hide footbox
 ' Issue #77 | UC-01：发布作业；UC-03：读取当前有效要求。
 title SQ-05 发布作业及学生查看要求（UC-01、UC-03）
-actor 教师 as T
+actor "教师或授权助教" as T
 actor 学生 as S
 boundary 作业页面 as UI
 control 作业管理 as C
