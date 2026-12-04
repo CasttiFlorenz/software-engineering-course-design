@@ -1,0 +1,45 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 14
+}
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+hide empty description
+
+title ST-04 修订提交状态图（UC-20、UC-21）
+
+state "待提交" as Draft {
+  Draft : 提交失败 [G2] / 提示原因，版本不变
+  Draft : 窗口已关闭 [G3] / 拒绝提交
+  Draft : 回应位置失效 [G4] / 提示重选位置
+}
+state "提交成功\n修订版本 Vn" as Submitted {
+  Submitted : 再次提交 [G5] / 新增版本，旧版留存
+  Submitted : 同一请求重试 [G6] / 不新增版本
+  Submitted : 回应位置失效 [G4] / 提示重选位置
+}
+
+[*] --> Draft : 封存初稿存在且修订窗口开放 [G1]
+Draft --> Submitted : 提交修订稿 [G5] / 保存独立修订版本
+
+legend right
+  == 守卫条件 ==
+  G1 封存初稿存在 且 操作者是作品作者
+  G2 上传失败 / 文件不合规 / 保存失败
+  G3 修订窗口已关闭
+  G4 文件变化导致回应位置失效
+  G5 窗口开放 且 文件合规 且 位置有效
+     且 保存成功
+  G6 原请求已成功
+
+  == 业务属性 ==
+  修订版本号、文件名、提交时间、回应记录。
+  每次成功提交生成独立修订版本，旧版本保留；
+  封存初稿 V1 及其评语定位保持不变。
+end legend
+
+@enduml
