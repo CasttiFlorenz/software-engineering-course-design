@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 14
+}
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+hide empty description
+
+title ST-02 作业问题状态图（UC-07、UC-08）
+
+state "待答复" as Pending
+state "已答复" as Answered {
+  Answered : 更正答复 [G3] / 更新答复与时间
+  Answered : 发布失败 [G4] / 原答复不变
+}
+
+[*] --> Pending : 学生提交问题 [G1] / 创建问题
+Pending --> Answered : 发布统一答复 [G2] / 保存并隐藏身份
+
+legend right
+  == 守卫条件 ==
+  G1 属本班 且 问答开放 且 正文非空
+     （正文空 / 问答关闭 / 非本班时不创建问题）
+  G2 有答疑权限 且 正文非空 且 名单合法
+  G3 有答疑权限 且 正文非空
+  G4 正文为空 / 名单含外班学生 / 无权限
+
+  == 业务属性 ==
+  身份显示设置（实名／匿名）、可见范围
+  （全班／指定名单／仅提问者与教学人员）。
+  二者作为属性与守卫条件处理，不作为状态。
+  一个学生在同一问题下只有一条当前有效答复，
+  更正更新原答复，不新增问题状态。
+end legend
+
+@enduml

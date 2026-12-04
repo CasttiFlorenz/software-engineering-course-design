@@ -1,0 +1,47 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 14
+}
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+hide empty description
+
+title ST-03 评阅任务状态图（UC-11、UC-14、UC-18、UC-19）
+
+state "评阅任务" as Task {
+  [*] --> 待评 : 发布互评任务 [G1]
+  待评 --> 已完成 : 提交有效反馈 [G2] / 计入有效数
+  待评 --> 已逾期 : 评阅期限届满 [G3] / 进入漏评清单
+  已逾期 --> 被替换 : 补派生效 [G4] / 原任务停止计数
+  被替换 : 原评阅人迟交 [G5] / 反馈转待处理，不计数
+}
+
+state "评语处理" as Review {
+  [*] --> 待处理 : 迟交反馈到达 [G5] / 通知负责人
+  待处理 --> 已采纳 : 负责人采纳 [G6] / 计入 1 份有效反馈
+  待处理 --> 已舍弃 : 负责人舍弃 [G7] / 不计入有效数
+}
+
+legend bottom
+  == 守卫条件 ==
+  G1 整批保存成功 且 候选名单满足配置
+  G2 任务有效 且 在可提交时段 且 正文非空
+  G3 评阅期限届满且未提交有效反馈
+  G4 缺评已确认 且 存在合格替补
+  G5 被替换任务的原评阅人提交有效反馈
+  G6 负责人确认采纳
+  G7 负责人确认舍弃
+
+  == 业务属性与规则 ==
+  封存稿编号、评阅期限、评阅席位作为
+  属性参与守卫条件，不作为状态。
+  替补任务由补派新建，独立进入「待评」，
+  不继承被替换任务的状态；同一评阅席位
+  至多计入 1 份有效反馈。
+end legend
+
+@enduml

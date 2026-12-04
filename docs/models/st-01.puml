@@ -1,0 +1,48 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 14
+}
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+hide empty description
+
+title ST-01 作品提交记录状态图（UC-04～06）
+
+state "未提交" as NotSubmitted {
+  NotSubmitted : 提交失败 [G1] / 保持未提交
+}
+state "已提交\n当前版本 Vn" as Submitted {
+  Submitted : 替换提交 [G3] / 生成新版本
+  Submitted : 替换失败 [G4] / 保留原版本
+  Submitted : 同一次重试 [G7] / 不新增版本
+}
+state "已封存\n评阅版本 Vk" as Sealed {
+  Sealed : 封存后改稿 [G6] / 转 UC-21
+}
+
+[*] --> NotSubmitted : 作业已发布且本人无有效提交
+NotSubmitted --> Submitted : 首次提交 [G2] / 生成 V1 与回执
+Submitted --> Sealed : 交稿截止 [G5] / 固定封存稿
+
+legend right
+  == 守卫条件 ==
+  G1 文件无效 / 保存失败 / 已截止
+  G2 文件有效 且 服务器时间早于截止
+  G3 未截止 且 允许替换 且 保存成功
+  G4 已截止 / 已封存 / 保存失败 / 无权限
+  G5 存在有效提交
+  G6 封存后收到改稿请求
+  G7 原请求已成功
+
+  == 业务属性 ==
+  当前版本号、文件名、提交时间、服务器
+  保存成功时间。版本号与截止时间参与
+  守卫条件，不作为状态。封存后改稿
+  走 UC-21，封存版本与回执不变。
+end legend
+
+@enduml
