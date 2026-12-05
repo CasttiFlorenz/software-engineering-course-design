@@ -1,0 +1,54 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+' Issue #81 | UC-20：回应；UC-21：独立修订；UC-22/23：按评语核对并对照版本。
+title SQ-09 回应反馈、提交修订与对照验收（UC-20、UC-21、UC-22、UC-23）
+actor 作者 as A
+actor "教师或授权助教" as T
+boundary 修订页面 as UI
+control 修订验收 as C
+entity 评阅意见 as F
+entity 反馈回应 as R
+entity 作品版本 as V
+A -> UI: 填写采纳状态、理由及修改位置
+UI -> C: 保存评语回应（UC-20）
+C -> C: 核对作者、修订阶段及回应内容
+alt 无权限或必填内容不完整
+ C --> UI: 提示原因，原回应不变
+else 校验通过
+ C -> R: 保存状态、理由、位置或删除说明\n关联原评语与本次修订版本
+ C --> UI: 返回回应保存结果
+end
+UI --> A: 显示回应结果
+A -> UI: 上传修订稿，核对回应后确认提交
+UI -> C: 提交修订稿（UC-21）
+C -> C: 核对作者、修订窗口及文件
+alt 无权限、窗口关闭或文件不合规
+ C --> UI: 拒绝提交，原有效版本不变
+else 校验通过
+ C -> V: 保存独立修订版本及回应关联，保留封存初稿
+ V --> C: 返回保存结果；失败时保留原有效版本
+ C --> UI: 返回版本、文件名、时间、状态及未回应清单（如有）
+end
+UI --> A: 显示修订提交结果
+T -> UI: 按评语核对修订并查看版本对照
+UI -> C: 请求所选版本的修订详情与差异（UC-22、UC-23）
+C -> C: 核对该作品的修订查看权限
+alt 无查看权限
+ C --> UI: 拒绝访问，不返回修订内容
+else 有权查看
+ C -> F: 读取原评语、初稿位置及获准查看的讨论
+ F --> C: 返回评语及可见讨论
+ C -> R: 读取所选修订版的回应及修改位置
+ C -> V: 读取封存初稿和所选修订稿
+ alt 修改位置可定位或无需定位
+  C --> UI: 返回评语、回应、删除说明及版本信息\n纯文本标出变化，PDF 并排，其他格式提供文件与定位
+ else 记录的修改位置无法定位
+  C --> UI: 保留评语和回应，提供初稿与修订稿入口供手动核对
+ end
+end
+UI --> T: 显示核对结果，切换版本时读取该版回应
+@enduml

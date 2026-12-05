@@ -1,0 +1,69 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+' Issue #80 | UC-18：漏评清单；UC-19：席位补派、提醒及原任务迟交处理。
+title SQ-08 发现漏评与补派（UC-18、UC-19）
+actor "教师或授权助教" as T
+actor 原评阅人 as R
+boundary 互评管理页 as UI
+control 互评管理 as C
+entity 评阅任务 as K
+entity 补派记录 as L
+participant 邮件服务 as M
+T -> UI: 打开漏评清单
+UI -> C: 请求漏评进度
+C -> C: 核对该作业互评管理权限
+alt 无权限
+ C --> UI: 拒绝访问，不返回进度或身份信息
+else 有权限
+ C -> K: 按席位汇总到期未完成作品\n统计目标数、有效数和未完成数
+ C --> UI: 返回漏评清单（无漏评时为空）
+end
+UI --> T: 显示清单或访问提示
+T -> UI: 选择缺少席位并确认替补
+UI -> C: 补派评阅任务
+C -> C: 核对补派权限、缺额及替补资格
+alt 无权限或席位已补齐
+ C --> UI: 拒绝补派，原任务不变
+else 无合格替补
+ C --> UI: 提示原因，作品保持待处理
+else 可以补派
+ C -> K: 整体保存席位任务替换及补派记录，保留原任务历史
+ K -> L: 记录操作人、时间及原任务与替补任务
+ L --> K: 返回补派记录保存结果
+ alt 保存失败
+  K --> C: 原任务保持不变
+  C --> UI: 补派失败，不创建提醒
+ else 保存成功
+  K -> K: 原任务标记被替换，启用替补任务
+  K --> C: 替补待评列表出现带补派标记的封存稿任务
+  C -> C: 创建邮件待办提醒
+  C -> M: 发送登录入口和评阅期限
+  M --> C: 返回投递结果
+  alt 邮件发送失败
+   C --> UI: 补派成功，任务和记录保留，邮件可重试
+  else 邮件发送成功
+   C --> UI: 补派成功，提醒已发送
+  end
+ end
+end
+UI --> T: 显示补派结果
+opt 原评阅人被替换后迟交
+ R -> UI: 提交原任务的评语
+ UI -> C: 请求保存迟交意见
+ C -> K: 核对任务归属，保存有效迟交意见为待处理
+ K --> C: 返回待处理状态，不计入有效评语数
+ C --> UI: 返回迟交处理结果
+ UI --> R: 显示待人工处理
+ T -> UI: 确认采纳或舍弃迟交意见
+ UI -> C: 请求处理迟交结果
+ C -> C: 核对该作业处理权限
+ C -> K: 更新处理结果及日志，同一席位只计一份有效评阅
+ K --> C: 返回处理结果和有效评语数
+ C --> UI: 返回处理结果
+ UI --> T: 显示处理状态和有效评语数
+end
+@enduml
