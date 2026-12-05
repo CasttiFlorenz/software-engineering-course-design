@@ -4,9 +4,10 @@ skinparam shadowing false
 skinparam defaultFontName Microsoft YaHei
 skinparam dpi 192
 hide footbox
-' Issue #80 | UC-18：漏评清单；UC-19：席位补派及提醒。
+' Issue #80 | UC-18：漏评清单；UC-19：席位补派、提醒及原任务入口关闭。
 title SQ-08 发现漏评与补派（UC-18、UC-19）
 actor "教师或授权助教" as T
+actor 原评阅人 as R
 boundary 互评管理页 as UI
 control 互评管理 as C
 entity 评阅任务 as K
@@ -46,4 +47,12 @@ else 可以补派
  end
 end
 UI --> T: 显示补派结果
+opt 补派成功后，原评阅人再打开原任务
+ R -> UI: 打开原评阅任务
+ UI -> C: 请求原任务状态
+ C -> K: 核对任务归属及替换状态
+ K --> C: 本人原任务已被替换
+ C --> UI: 返回不可提交状态
+ UI --> R: 显示已被替换，不提供提交入口
+end
 @enduml
