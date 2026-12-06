@@ -1,0 +1,106 @@
+@startuml
+left to right direction
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 42
+skinparam ranksep 82
+hide circle
+
+title CL-02 | 提交、回执与作业问答
+caption UC-04 至 UC-09 · 作业和课程成员沿用 CL-01，修订版本由 CL-04 定义
+
+!startsub submission
+package "提交与版本" #EAF2FF {
+  class "提交记录" as SubmissionRecord {
+    提交编号
+    作业：作业 [1]
+    作者：课程成员 [1]
+    提交状态：未提交/已提交/已封存
+    当前提交：作品版本 [0..1]
+    封存版本：作品版本 [0..1]
+    后续修订：修订版本 [0..*]
+    --
+    校验提交条件()
+    首次提交()
+    替换当前版本()
+    截止封存()
+    核对本人回执()
+  }
+  class "作品版本" as WorkVersion {
+    版本号
+    文件名
+    文件格式
+    提交时间
+    版本状态
+  }
+  class "提交回执" as SubmissionReceipt {
+    回执编号
+    提交编号
+    版本号
+    文件名
+    提交时间
+    提交状态
+  }
+}
+
+SubmissionRecord "1" *-- "0..*" WorkVersion : 交稿历史
+WorkVersion "1" *-- "0..1" SubmissionReceipt : 成功回执
+!endsub
+
+!startsub qa
+package "作业问答" #E9F7F3 {
+  class "作业问答区" as QASpace {
+    所属作业：作业 [1]
+    开放状态：开放/关闭
+    答疑人员：课程成员 [0..*]
+    --
+    核对提问资格()
+    核对答疑权限()
+    开放或关闭问答()
+  }
+  class "作业问题" as AssignmentQuestion {
+    问题编号
+    提问者：课程成员 [1]
+    问题正文
+    问题状态：待答复/已答复
+    身份显示：实名/匿名
+    问题可见范围：私有/本班公开
+    当前有效答复：作业答复 [0..1]
+    --
+    核对问题可见性()
+    标记已答复()
+  }
+  class "作业答复" as AssignmentAnswer {
+    答复编号
+    答复版本号
+    发布者：课程成员 [1]
+    答复正文
+    统一答复标记
+    有效性状态
+    发布时间与更新时间
+    --
+    发布答复()
+    生成更正版本()
+  }
+  class "答复可见范围" as AnswerVisibility {
+    范围：私有/全班/指定人员
+    指定学生名单：课程成员 [0..*]
+    --
+    校验指定名单()
+    核对学生可见性()
+  }
+}
+
+QASpace "1" *-- "0..*" AssignmentQuestion : 汇集问题
+AssignmentQuestion "1" *-- "0..*" AssignmentAnswer : 答复历史
+AssignmentAnswer "1" *-- "1" AnswerVisibility : 可见规则
+!endsub
+
+legend bottom
+  当前提交与封存版本均指向本记录的交稿历史；修订版本独立保存。
+  成功交稿恰有一张回执；修订版本无需原交稿回执。
+  同一次成功提交请求重试不新增版本或回执；问答区关闭时不创建问题或答复。
+  问题与答复各有可见范围；统一答复对学生始终隐藏提问者身份。
+endlegend
+@enduml
