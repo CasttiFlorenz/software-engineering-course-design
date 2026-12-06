@@ -1,0 +1,48 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+hide footbox
+title SQ-03 检查人数并发布互评（UC-10、UC-11）
+actor "教师或授权助教" as T
+boundary 互评管理页 as UI
+control 互评分配 as R
+entity 互评配置 as C
+entity 评阅任务 as K
+T -> UI: 检查人数（可调整每份作品的评阅人数）
+UI -> R: 请求检查及可选配置修改
+R -> R: 校验互评权限、截止及封存状态
+alt 无权限或前置条件未满足
+ R --> UI: 拒绝请求，配置保持原值
+else 校验通过
+ opt 调整评阅人数
+  R -> C: 保存人数配置
+ end
+ R -> R: 统计有效提交和合格评阅人\n逐份排除作者，计算可分配上限
+ R --> UI: 返回人数、上限和是否可发布
+end
+UI --> T: 显示检查结果
+T -> UI: 确认发布
+UI -> R: 发布当前互评轮次
+alt 无权限
+ R --> UI: 拒绝发布
+else 当前轮次已发布
+ R --> UI: 返回已有发布结果
+else 首次发布
+ R -> R: 按当前封存稿、候选名单及配置重新检查
+ alt 当前配置不可行
+  R --> UI: 提示调整后重试，学生端无新增任务
+ else 复检通过
+  R -> R: 排除自评、重复评阅和缺交学生\n生成任务量均衡的分配方案
+  R -> K: 整批保存分配和任务并发布
+  alt 整批写入成功
+   K --> R: 任务对各自评阅人可见
+   R --> UI: 发布成功
+  else 写入失败
+   K --> R: 本轮保持未发布，学生端无新增任务
+   R --> UI: 返回失败结果
+  end
+ end
+end
+UI --> T: 显示发布结果
+@enduml

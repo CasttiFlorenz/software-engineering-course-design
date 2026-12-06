@@ -1,0 +1,39 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+hide footbox
+title SQ-02 发布并查看统一答复（UC-08、UC-09）
+actor "教师或授权助教" as T
+actor 学生 as S
+boundary 问答区 as UI
+control 作业问答 as Q
+entity 作业答复 as A
+T -> UI: 填写答复并选择全班或指定名单
+UI -> Q: 发布统一答复
+Q -> Q: 检查答疑权限、问答状态、正文和名单
+alt 无权限、问答关闭、正文为空或名单不合法
+ Q --> UI: 拒绝发布，已有答复保持不变
+ UI --> T: 显示失败原因
+else 校验通过
+ Q -> A: 保存当前有效答复、可见范围和发布时间
+ A --> Q: 保存成功
+ Q --> UI: 发布成功
+ UI --> T: 显示发布结果
+end
+S -> UI: 打开问答区或直接访问一条答复
+UI -> Q: 请求最新有效统一答复
+Q -> Q: 校验作业访问权并逐条判断可见范围
+alt 有权查看且存在可见答复
+ Q -> A: 读取获准访问的最新有效答复
+ A --> Q: 返回答复记录
+ Q --> UI: 返回问题、正文、更新时间和统一答复标记
+ UI --> S: 显示答复（隐藏提问者身份）
+else 有作业访问权且列表没有可见答复
+ Q --> UI: 返回空列表
+ UI --> S: 显示空状态
+else 直接访问未授权答复或无作业访问权
+ Q --> UI: 拒绝访问且不返回正文
+ UI --> S: 显示访问提示
+end
+@enduml
