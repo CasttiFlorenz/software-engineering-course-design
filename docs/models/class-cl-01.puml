@@ -1,0 +1,65 @@
+@startuml
+left to right direction
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 42
+skinparam ranksep 82
+hide circle
+
+title CL-01 | 课程、作业与评价规则
+caption UC-01 至 UC-03 · 与 CL-03 共用作业、课程成员、评价维度
+
+!startsub course
+package "课程与作业" #EAF2FF {
+  class "课程" as Course {
+    课程编号
+    课程名称
+    --
+    核对成员资格()
+  }
+  class "课程成员" as CourseMember {
+    账号标识
+    角色
+    成员状态
+  }
+  class "作业" as Assignment {
+    发布状态：草稿/已发布/互评中
+    发布时间
+    发布人：课程成员 [0..1]
+    当前要求：作业要求版本 [0..1]
+    允许替换
+    --
+    发布首版要求()
+    更正已发布要求()
+    读取当前要求()
+  }
+  class "作业要求版本" as RequirementVersion {
+    版本号
+    标题与说明
+    允许格式与大小上限
+    截止时间与时区
+    更正摘要
+    创建人：课程成员 [1]
+    创建时间
+    --
+    校验要求完整性()
+  }
+  class "评价维度" as Criterion {
+    维度名称
+    维度说明
+    排序号
+  }
+}
+
+Course "1" *-- "0..*" CourseMember : 成员
+Course "1" *-- "0..*" Assignment : 开设作业
+Assignment "1" *-- "0..*" RequirementVersion : 要求历史
+RequirementVersion "1" *-- "1..*" Criterion : 维度快照
+!endsub
+
+legend bottom
+  作业负责发布状态与更正校验；更正只追加要求版本，不改写旧版。
+  当前要求必须属于本作业的历史版本；互评已引用的维度及说明保持固定。
+endlegend
+@enduml
