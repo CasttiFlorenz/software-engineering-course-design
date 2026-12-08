@@ -7,14 +7,20 @@ skinparam nodesep 42
 skinparam ranksep 82
 hide circle
 
-title 分析类图汇总草稿 | 互评与修订验收
-caption 当前覆盖 CL-03 和 CL-04 的 UC-10 至 UC-23，灰色共享对象待与 CL-01、CL-02 合并
+title 研改 · 分析总类图
+caption CL-01 至 CL-04 · 覆盖 UC-01 至 UC-23
 
-!includesub class-cl-03.puml!shared
+!includesub class-cl-01.puml!course
+!includesub class-cl-02.puml!submission
+!includesub class-cl-02.puml!qa
 !includesub class-cl-03.puml!review
+
+' 仅用于把独立的问答模块排在课程作业旁。
+Assignment -[hidden]right-> QASpace
 
 package "修订与验收" #F2EDFF {
   class "修订版本" as RevisionVersion {
+    依据封存初稿：作品版本 [1]
     --
     校验修订窗口()
     提交修订稿()
@@ -42,17 +48,15 @@ package "修订与验收" #F2EDFF {
 }
 
 WorkVersion <|-- RevisionVersion
-WorkVersion "1" -- "0..*" RevisionVersion : 依据封存初稿
 RevisionVersion "1" *-- "0..*" FeedbackResponse : 本版回应
 ReviewFeedback "1" -- "0..*" FeedbackResponse : 原评阅意见
 FeedbackResponse "1" *-- "0..1" RevisionLocation : 本版修改位置
 RevisionReview ..> RevisionVersion : 查看所选版本
-RevisionReview ..> ReviewFeedback : 核对原文与评语
 RevisionReview ..> FeedbackResponse : 核对回应
-RevisionReview ..> Discussion : 查阅获准讨论
 
 legend bottom
   评阅任务与意见引用封存初稿，提交修订不改写初稿或反馈。
+  提交记录的交稿历史保留首次和替换提交，后续修订按独立版本关联。
   同一席位只计 1 份有效评阅结果，补派前后的任务属于同一席位。
   回应同时关联一条原评阅意见和一个修订版本。
   原段删除或暂不采纳可无修订定位，保留原评语及初稿引用。
