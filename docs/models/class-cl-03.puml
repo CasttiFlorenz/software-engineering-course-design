@@ -8,14 +8,11 @@ skinparam ranksep 82
 hide circle
 
 title CL-03 | 互评分配、反馈与补派
-caption UC-10 至 UC-19 · 灰色类为 CL-01、CL-02 的共享对象，合图时使用组内定稿定义
+caption UC-10 至 UC-19 · 灰色类引用 CL-01、CL-02 中的完整定义
 
-!startsub shared
 class "作业" as Assignment #EDF0F4
 class "课程成员" as CourseMember #EDF0F4
 class "作品版本" as WorkVersion #EDF0F4
-class "评价维度" as Criterion #EDF0F4
-!endsub
 
 !startsub review
 package "互评分配" #EAF2FF {
@@ -25,6 +22,7 @@ package "互评分配" #EAF2FF {
     反馈发布时间
     讨论截止时间
     发布状态
+    本轮维度：评价维度 [1..*]
     --
     校验评阅人数()
     整批发布()
@@ -45,6 +43,8 @@ package "互评分配" #EAF2FF {
   }
   class "身份查询记录" as IdentityCheck {
     查询时间
+    查询者：课程成员 [1]
+    目标封存稿：作品版本 [1]
     --
     记录授权查询()
   }
@@ -56,6 +56,8 @@ package "反馈与讨论" #E9F7F3 {
     反馈范围
     发布时间
     有效性状态
+    所选维度：评价维度 [1]
+    被评阅封存稿：作品版本 [1]
     --
     提交建议()
     处理迟交结果()
@@ -77,6 +79,7 @@ package "反馈与讨论" #E9F7F3 {
     正文
     提交时间
     匿名标识
+    实际发送者：课程成员 [1]
   }
 }
 
@@ -97,26 +100,20 @@ package "补派与通知" #FFF4E4 {
 }
 
 Assignment "1" -- "0..1" ReviewConfig : 配置
-ReviewConfig "0..*" -- "1..*" Criterion : 固定本轮维度
 ReviewConfig "1" *-- "0..*" ReviewSlot : 发布席位
 WorkVersion "1" -- "0..*" ReviewSlot : 封存稿
 ReviewSlot "1" *-- "1..*" ReviewTask : 原任务与历次替补
 CourseMember "1" -- "0..*" ReviewTask : 评阅人
 
 ReviewTask "1" -- "0..*" ReviewFeedback : 提交意见
-WorkVersion "1" -- "0..*" ReviewFeedback : 被评阅封存稿
-Criterion "1" -- "0..*" ReviewFeedback : 所选维度
 ReviewFeedback "1" *-- "0..1" OriginalLocation : 原文位置
 ReviewFeedback "1" *-- "0..1" Discussion : 私有讨论
 Discussion "1" *-- "1..*" DiscussionMessage : 消息
-CourseMember "1" -- "0..*" DiscussionMessage : 实际发送者
 
 ReviewTask "1" -- "0..1" Reassignment : 被替换任务
 Reassignment "0..1" -- "1" ReviewTask : 新替补任务
 Reassignment "1" *-- "1" Notification : 邮件待办
 
-CourseMember "1" -- "0..*" IdentityCheck : 查询者
-WorkVersion "1" -- "0..*" IdentityCheck : 目标封存稿
 ReviewTask "0..1" -- "0..*" IdentityCheck : 指定任务时记录
 !endsub
 
