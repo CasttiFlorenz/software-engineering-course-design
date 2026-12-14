@@ -2,8 +2,18 @@ openapi: 3.0.3
 info:
   title: 研改互评、补派与修订 API
   version: 0.1.0
-  description: 覆盖 UC-10 至 UC-23。共享认证、错误、ID、时间与上传约定见 README.md；封存稿与修订版严格按 ID 区分。本文件与 course-submission.yaml 可独立解析，总入口为
-    openapi.yaml。
+  description: "覆盖 UC-10 至 UC-23，关联 Issue #107。总入口为 openapi.yaml；本文件可独立解析。\n这是接口设计契约，业务接口尚未实现。\n\n通用约定沿用 OD-04：同源\
+    \ HttpOnly SESSION Cookie；错误体为 {code, message, details?}；\n400 参数或业务校验、401 未登录、403 无权限、404 不存在或不可见、409 状态冲突、\n\
+    413 文件过大、415 类型不支持。写入失败 500，文件不可读 503。\n时间使用 RFC 3339 UTC，页面按作业时区展示；以服务器保存成功时间判定截止，等于截止即关闭。\nID 为 int64，版本号\
+    \ int32，位置从 1 起算；前端须无损处理 ID。\n上传使用 multipart/form-data 的 file 字段，按作业允许格式及字节上限校验。\n幂等键按主体、方法、资源隔离并绑定参数和文件摘要；相同键异参返回\
+    \ 409，\n成功重放保留首次状态码和响应体。每次重放仍须重新认证和鉴权。\n\n权限按作业范围分别校验：互评管理、身份查询、修订查看及私有讨论权限不得相互推导。\n学生读取对方内容时不返回姓名、学号、成员 ID、邮箱、原始文件名、存储路径及审计字段。\n\
+    文件每次读取均鉴权并使用匿名下载名，写请求校验同源 Origin。\n\n封存稿由 sealedVersionId 标识；修订由 revisionVersionId 标识并引用 baseSealedVersionId。\n\
+    评语定位永远相对于封存稿，回应定位只相对于所选修订版。上传草稿文件不可覆盖，\n更换文件创建新草稿并重新核对回应位置；确认提交后固定本版文件和回应。\n修订窗口由作业配置提供，本契约不新增阶段管理接口。\n\n有效评阅数按席位计算，一个任务可有多条维度意见，不按意见条数重复计数。\n\
+    反馈发布器按 feedbackReleaseAt 释放结果，与写入使用相同的“轮次 → 席位”锁顺序。\n以下为待 OD-03 / OD-06 评审的设计建议，尚无小组评审结论：\n1. 替补请求显式传未来 replacementDueAt，不自动延长讨论或修订窗口。\n\
+    2. 采纳迟交只切换席位唯一有效结果，旧公开意见、讨论和修订回应保留；\n   新结果已到发布时间则同事务公开。失效评阅人仅读本人历史串，不能继续回复。\n   不额外发送结果切换邮件，邮件待办仅针对任务分配。\n\
+    3. 同任务多条意见随代表反馈整体选择与发布；代表反馈、任务和全部意见在事务内核验，\n   不允许逐条意见分别计数或交叉采纳。此聚合约束需与 OD-03 数据模型确认。\n\n静态走查：作业101、要求9002、维度7002；4名有效提交者每稿2评，发布轮次801共8任务。\n\
+    任务1001引用封存稿601（V2），提交意见1101定位第3页。公开后作者追问，原评阅人匿名回复。\n作者上传602（V3）草稿，回应1101并定位新稿第4页，再确认提交；教师选择602对照601。\n旧封存引用与初稿回执始终不变。人数不足发布全回滚；补派后原任务迟交为\
+    \ late_pending，\n不计有效数；邮件失败不撤回站内任务；修订失败保留此前有效版。\n以上为虚构数据的契约示例，权限、并发与邮件行为尚非运行中的端到端验证。\nAI 辅助整理与静态检查，业务语义仍需提交者及相关模块负责人评审。"
 servers:
 - url: /
 security:
@@ -47,15 +57,15 @@ paths:
                       feedbackReleaseAt: '2026-12-23T00:00:00Z'
                       discussionCloseAt: '2026-12-25T15:59:59Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -66,7 +76,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -77,7 +87,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -88,7 +98,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -135,15 +145,15 @@ paths:
                     taskCount: 8
                     publishedAt: '2026-12-21T00:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -154,7 +164,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -165,7 +175,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -176,7 +186,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -223,15 +233,15 @@ paths:
                     dueAt: '2026-12-22T15:59:59Z'
                     isReplacement: false
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -270,15 +280,15 @@ paths:
                     dueAt: '2026-12-22T15:59:59Z'
                     isReplacement: false
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -319,15 +329,15 @@ paths:
                       displayName: 示例乙
                       studentNumber: DEMO22
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -338,7 +348,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -349,7 +359,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -405,15 +415,15 @@ paths:
                     reviewerAlias: 评阅人-1
                     submittedAt: '2026-12-22T08:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -424,7 +434,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -435,7 +445,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -446,7 +456,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -510,15 +520,15 @@ paths:
                     submittedAt: '2026-12-22T08:00:00Z'
                     publishedAt: '2026-12-23T00:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -563,15 +573,15 @@ paths:
                     submittedAt: '2026-12-22T08:00:00Z'
                     publishedAt: '2026-12-23T00:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -609,15 +619,15 @@ paths:
                     senderAlias: 作者
                     sentAt: '2026-12-23T03:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -651,15 +661,15 @@ paths:
                     senderAlias: 作者
                     sentAt: '2026-12-23T03:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -670,7 +680,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -681,7 +691,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -692,7 +702,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -743,15 +753,15 @@ paths:
                     - slotId: 901
                       currentTaskId: 1001
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -787,15 +797,15 @@ paths:
                     reassignedAt: '2026-12-23T02:00:00Z'
                     notificationStatus: pending
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -806,7 +816,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -817,7 +827,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -828,7 +838,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -875,15 +885,15 @@ paths:
                     reassignedAt: '2026-12-23T02:00:00Z'
                     notificationStatus: pending
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -929,15 +939,15 @@ paths:
                     reviewerAlias: 评阅人-1
                     submittedAt: '2026-12-22T08:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -952,7 +962,7 @@ paths:
       - 补派与通知
       summary: 采纳或舍弃迟交
       description: 教师或互评管理助教；锁轮次与席位，核对 expectedEffectiveFeedbackId。仅处理 late_pending；采纳在同一席位切换唯一结果，替补历史不删除。已公开的旧反馈继续可读，isEffective=false，其讨论与修订回应链保留；新反馈若已到发布时间则同事务发布，否则等原定时间。作者列表含已公开历史意见，以
-        isEffective 区分。本公开切换策略为待 OD-03 评审的设计提案，见 README。 成功重放返回原状态码及结果；同键异参返回 409 IDEMPOTENCY_KEY_REUSED。每次重放重新鉴权。
+        isEffective 区分。本公开切换策略为待 OD-03 评审的设计提案，见本文件 info.description。 成功重放返回原状态码及结果；同键异参返回 409 IDEMPOTENCY_KEY_REUSED。每次重放重新鉴权。
       x-traceability:
       - FR-19
       - UC-19
@@ -970,15 +980,15 @@ paths:
                     effectiveFeedbackId: 1102
                     decidedAt: '2026-12-23T03:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -989,7 +999,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1000,7 +1010,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1011,7 +1021,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1056,15 +1066,15 @@ paths:
                     status: failed
                     attemptCount: 1
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1097,15 +1107,15 @@ paths:
                     status: pending
                     attemptCount: 1
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1116,7 +1126,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1127,7 +1137,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1138,7 +1148,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1180,15 +1190,15 @@ paths:
                     unansweredFeedbackIds:
                     - 1101
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1199,7 +1209,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1210,7 +1220,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1221,16 +1231,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
                     code: REVISION_WINDOW_CLOSED
                     message: 修订窗口已关闭
         '413':
-          $ref: ./course-submission.yaml#/components/responses/FileTooLarge
+          $ref: '#/components/responses/FileTooLarge'
         '415':
-          $ref: ./course-submission.yaml#/components/responses/UnsupportedFileType
+          $ref: '#/components/responses/UnsupportedFileType'
       requestBody:
         required: true
         content:
@@ -1283,15 +1293,15 @@ paths:
                         kind: pdf_page
                         positionNo: 4
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1302,7 +1312,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1313,7 +1323,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1324,7 +1334,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1378,15 +1388,15 @@ paths:
                     unansweredFeedbackIds: []
                     submittedAt: '2026-12-24T02:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1397,7 +1407,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1408,7 +1418,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1419,7 +1429,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1467,15 +1477,15 @@ paths:
                     - 1101
                     submittedAt: '2026-12-24T02:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1549,15 +1559,15 @@ paths:
                       senderAlias: 作者
                       sentAt: '2026-12-23T03:00:00Z'
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1609,15 +1619,15 @@ paths:
                           kind: pdf_page
                           positionNo: 4
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1628,7 +1638,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1639,7 +1649,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1693,15 +1703,15 @@ paths:
               schema:
                 type: string
         '401':
-          $ref: ./course-submission.yaml#/components/responses/Unauthorized
+          $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: ./course-submission.yaml#/components/responses/Forbidden
+          $ref: '#/components/responses/Forbidden'
         '404':
           description: 资源不存在或不可见
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1712,7 +1722,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./course-submission.yaml#/components/schemas/Error
+                $ref: '#/components/schemas/Error'
               examples:
                 success:
                   value:
@@ -1721,7 +1731,10 @@ paths:
 components:
   securitySchemes:
     cookieAuth:
-      $ref: ./course-submission.yaml#/components/securitySchemes/cookieAuth
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: 同源会话 Cookie；未登录或会话失效返回 401。
   parameters:
     assignmentId:
       name: assignmentId
@@ -1788,7 +1801,13 @@ components:
         format: int64
         minimum: 1
     IdempotencyKey:
-      $ref: ./course-submission.yaml#/components/parameters/IdempotencyKey
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 客户端生成的唯一请求键；相同键重放返回原回执，不新增版本。
+      schema:
+        type: string
+        maxLength: 64
   schemas:
     Location:
       type: object
@@ -2543,3 +2562,105 @@ components:
         savedAt:
           type: string
           format: date-time
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          description: 稳定的机器可读错误码
+          enum:
+          - VALIDATION_FAILED
+          - UNAUTHENTICATED
+          - FORBIDDEN
+          - NOT_FOUND
+          - ASSIGNMENT_NOT_FOUND
+          - SUBMISSION_NOT_FOUND
+          - QUESTION_NOT_FOUND
+          - ANSWER_NOT_FOUND
+          - NO_VALID_SUBMISSION
+          - DEADLINE_INVALID
+          - DEADLINE_PASSED
+          - ASSIGNMENT_SEALED
+          - ASSIGNMENT_ALREADY_PUBLISHED
+          - ALREADY_SUBMITTED
+          - REPLACEMENT_NOT_ALLOWED
+          - VERSION_CONFLICT
+          - CRITERION_LOCKED
+          - QUESTION_CLOSED
+          - VISIBILITY_INVALID
+          - IDEMPOTENCY_KEY_REUSED
+          - FILE_TOO_LARGE
+          - UNSUPPORTED_FILE_TYPE
+          - INTERNAL_ERROR
+          - ROUND_PUBLISHED
+          - REVIEW_CAPACITY_INSUFFICIENT
+          - REVIEW_DEADLINE_PASSED
+          - DISCUSSION_CLOSED
+          - NO_REPLACEMENT_CANDIDATE
+          - SLOT_RESULT_CONFLICT
+          - REVISION_WINDOW_CLOSED
+          - REVISION_IMMUTABLE
+          - REVISION_LOCATION_INVALID
+          - VERSION_MISMATCH
+          - FILE_UNAVAILABLE
+        message:
+          type: string
+          description: 面向用户的中文提示
+        details:
+          type: object
+          additionalProperties: true
+          description: 字段级错误或业务明细，不包含他人身份信息
+  responses:
+    Unauthorized:
+      description: 未登录或会话失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unauthenticated:
+              value:
+                code: UNAUTHENTICATED
+                message: 请先登录
+    Forbidden:
+      description: 已登录但无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            forbidden:
+              value:
+                code: FORBIDDEN
+                message: 没有执行该操作的权限
+    FileTooLarge:
+      description: 文件超过作业配置的大小限制
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tooLarge:
+              value:
+                code: FILE_TOO_LARGE
+                message: 文件超过允许的大小
+                details:
+                  maxSizeBytes: 10485760
+    UnsupportedFileType:
+      description: 文件类型不在作业允许的扩展名内
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unsupported:
+              value:
+                code: UNSUPPORTED_FILE_TYPE
+                message: 不支持该文件类型
+                details:
+                  allowedExtensions:
+                  - pdf
+                  - txt
