@@ -1,0 +1,95 @@
+openapi: 3.0.3
+info:
+  title: 研改统一 API 契约
+  version: 0.1.0
+  description: OD-04 与 OD-05 汇总，覆盖 UC-01 至 UC-23；设计契约，尚未实现。公共约定、走查和待评审项见 README.md。
+servers:
+- url: /
+security:
+- cookieAuth: []
+tags:
+- name: 作业要求
+  description: UC-01、UC-02、UC-03
+- name: 作品提交
+  description: UC-04、UC-05、UC-06
+- name: 作业问答
+  description: UC-07、UC-08、UC-09
+- name: 互评与讨论
+  description: UC-10 至 UC-17
+- name: 补派与通知
+  description: UC-18、UC-19、NFC-03、NFC-06
+- name: 修订与对照
+  description: UC-20 至 UC-23
+paths:
+  /api/courses/{courseId}/assignments:
+    $ref: ./course-submission.yaml#/paths/~1api~1courses~1{courseId}~1assignments
+  /api/assignments/{assignmentId}:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}
+  /api/assignments/{assignmentId}/publish:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1publish
+  /api/assignments/{assignmentId}/revisions:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1revisions
+  /api/assignments/{assignmentId}/submissions:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions
+  /api/submissions/{submissionId}/versions:
+    $ref: ./course-submission.yaml#/paths/~1api~1submissions~1{submissionId}~1versions
+  /api/assignments/{assignmentId}/submissions/me:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions~1me
+  /api/assignments/{assignmentId}/questions:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1questions
+  /api/questions/{questionId}/visibility:
+    $ref: ./course-submission.yaml#/paths/~1api~1questions~1{questionId}~1visibility
+  /api/questions/{questionId}/answers:
+    $ref: ./course-submission.yaml#/paths/~1api~1questions~1{questionId}~1answers
+  /api/assignments/{assignmentId}/answers:
+    $ref: ./course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1answers
+  /api/answers/{answerId}:
+    $ref: ./course-submission.yaml#/paths/~1api~1answers~1{answerId}
+  /api/assignments/{assignmentId}/review-check:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1review-check
+  /api/assignments/{assignmentId}/review-publication:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1review-publication
+  /api/assignments/{assignmentId}/review-tasks/me:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1review-tasks~1me
+  /api/review-tasks/{taskId}:
+    $ref: ./review-revision.yaml#/paths/~1api~1review-tasks~1{taskId}
+  /api/assignments/{assignmentId}/review-identity-queries:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1review-identity-queries
+  /api/review-tasks/{taskId}/feedback:
+    $ref: ./review-revision.yaml#/paths/~1api~1review-tasks~1{taskId}~1feedback
+  /api/submissions/{submissionId}/feedback:
+    $ref: ./review-revision.yaml#/paths/~1api~1submissions~1{submissionId}~1feedback
+  /api/feedback/{feedbackId}:
+    $ref: ./review-revision.yaml#/paths/~1api~1feedback~1{feedbackId}
+  /api/feedback/{feedbackId}/messages:
+    $ref: ./review-revision.yaml#/paths/~1api~1feedback~1{feedbackId}~1messages
+  /api/assignments/{assignmentId}/missing-reviews:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1missing-reviews
+  /api/review-slots/{slotId}/reassignments:
+    $ref: ./review-revision.yaml#/paths/~1api~1review-slots~1{slotId}~1reassignments
+  /api/assignments/{assignmentId}/late-feedback:
+    $ref: ./review-revision.yaml#/paths/~1api~1assignments~1{assignmentId}~1late-feedback
+  /api/feedback/{feedbackId}/late-decision:
+    $ref: ./review-revision.yaml#/paths/~1api~1feedback~1{feedbackId}~1late-decision
+  /api/reassignments/{reassignmentId}/notification:
+    $ref: ./review-revision.yaml#/paths/~1api~1reassignments~1{reassignmentId}~1notification
+  /api/reassignments/{reassignmentId}/notification-retry:
+    $ref: ./review-revision.yaml#/paths/~1api~1reassignments~1{reassignmentId}~1notification-retry
+  /api/submissions/{submissionId}/revision-drafts:
+    $ref: ./review-revision.yaml#/paths/~1api~1submissions~1{submissionId}~1revision-drafts
+  /api/revision-versions/{revisionVersionId}/responses/{feedbackId}:
+    $ref: ./review-revision.yaml#/paths/~1api~1revision-versions~1{revisionVersionId}~1responses~1{feedbackId}
+  /api/revision-versions/{revisionVersionId}/submit:
+    $ref: ./review-revision.yaml#/paths/~1api~1revision-versions~1{revisionVersionId}~1submit
+  /api/submissions/{submissionId}/revision-versions:
+    $ref: ./review-revision.yaml#/paths/~1api~1submissions~1{submissionId}~1revision-versions
+  /api/revision-versions/{revisionVersionId}:
+    $ref: ./review-revision.yaml#/paths/~1api~1revision-versions~1{revisionVersionId}
+  /api/revision-versions/{revisionVersionId}/comparison:
+    $ref: ./review-revision.yaml#/paths/~1api~1revision-versions~1{revisionVersionId}~1comparison
+  /api/work-versions/{versionId}/file:
+    $ref: ./review-revision.yaml#/paths/~1api~1work-versions~1{versionId}~1file
+components:
+  securitySchemes:
+    cookieAuth:
+      $ref: ./course-submission.yaml#/components/securitySchemes/cookieAuth
