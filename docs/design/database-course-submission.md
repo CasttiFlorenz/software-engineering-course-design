@@ -32,13 +32,13 @@ erDiagram
 | `courses` 课程 | `id`、`code text`、`name text` | `UNIQUE(code)`。课程编号标识一个教学班。 |
 | `course_members` 课程成员 | `id`、`course_id → courses`、`account_id`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。账号标识取自认证系统。角色为 `student/teacher/ta`。只有教师可以获授作业管理权限。退课后停用成员，保留历史引用。 |
 | `assignments` 作业 | `id`、`course_id → courses`、`allow_replacement boolean`、`draft_content jsonb?`、`current_requirement_version_id?` | 草稿内容与当前要求 ID 恰有一个非空。复合外键 `(id, current_requirement_version_id) → assignment_requirement_versions(assignment_id, id)` 保证当前要求属于本作业。 |
-| `assignment_requirement_versions` 作业要求版本 | `id`、`assignment_id → assignments`、`version_no`、`title text`、`description text`、`deadline timestamptz`、`timezone text`、`max_size_bytes bigint?`、`summary text?`、`published_by_member_id → course_members`、`published_at timestamptz` | `UNIQUE(assignment_id, version_no)`、`UNIQUE(assignment_id, id)`。标题、说明非空白，V1 可无摘要，更正须有非空白摘要。大小上限配置时为正数。时区保留展示用名称，如 `Asia/Shanghai`。 |
+| `assignment_requirement_versions` 作业要求版本 | `id`、`assignment_id → assignments`、`version_no`、`title text`、`description text`、`deadline timestamptz`、`timezone text`、`max_size_bytes bigint`、`summary text?`、`published_by_member_id → course_members`、`published_at timestamptz` | `UNIQUE(assignment_id, version_no)`、`UNIQUE(assignment_id, id)`。标题、说明非空白，V1 可无摘要，更正须有非空白摘要。已发布版本的文件大小上限必填，`CHECK (max_size_bytes > 0)`。时区保留展示用名称，如 `Asia/Shanghai`。 |
 | `requirement_formats` 允许格式 | `requirement_version_id → assignment_requirement_versions`、`extension text` | 主键 `(requirement_version_id, extension)`。扩展名去前导点、转小写，如 `pdf`、`txt`。 |
 | `evaluation_criteria` 评价维度 | `id`、`requirement_version_id → assignment_requirement_versions`、`sort_no`、`name text`、`description text` | `UNIQUE(requirement_version_id, sort_no)`。维度名称与说明非空白。 |
 
 草稿允许缺项，整份暂存标题、说明、格式、截止时间、时区及维度。发布后，格式与维度各自按要求版本拆表，避免多种格式与多个维度组合成重复行。维度有独立 ID，评语可直接引用。首发人和首发时间取 V1，最近更正人、时间与摘要取当前版。
 
-1. **首次发布时**，锁定作业，核对发布者是本班有效教师且有作业管理权限。检查必填项、时区、至少一种格式和一个带说明的维度，截止时刻须晚于服务器当前时间。同一事务写入 V1、格式及维度，再设置当前引用并清空草稿。失败回滚，学生仍看不到草稿。
+1. **首次发布时**，锁定作业，核对发布者是本班有效教师且有作业管理权限。检查必填项、时区、至少一种格式、正整数的文件大小上限和一个带说明的维度，截止时刻须晚于服务器当前时间。同一事务写入 V1、格式及维度，再设置当前引用并清空草稿。失败回滚，学生仍看不到草稿。
 2. **更正要求时**，锁定作业并比对 `baseVersion` 与当前版本号，合并变更后校验完整内容、摘要和作业阶段。追加完整快照并切换引用，版本冲突时要求重新核对。互评发布后禁止更改已引用的维度及说明，既有轮次仍引用发布时冻结的版本。更正不改写交稿或封存记录，截止后重开另行确认。
 3. **学生查看要求时**，列表、详情和直链均核对成员资格、课程归属、发布状态和作业访问权。只读当前要求，截止后仍可查看。教师可按作业及版本号追溯历史。作业有当前要求即为 `published`，否则为 `draft`。是否进入互评由该作业的互评轮次发布时间判定。
 
@@ -131,7 +131,9 @@ erDiagram
 
 **提问或答复时**，服务核对作业已发布、成员有效且有作业访问权，锁定问答区后检查 `open` 为真，若设置了 `closes_at` 则还须早于该时刻。学生提交非空白问题后状态为 `pending`。教师或助教须有该作业的答疑授权才能处理。关闭问答停止写入，已有内容仍按权限读取。
 
-**发布或更正答复时**，锁定问题，校验正文、统一答复标记与范围。指定名单必须非空，逐人核对是本班有效学生，其他范围不写名单。如果已有答复，先将旧版标为非当前。写入当前版和本版名单，任一步失败全部回滚。当前答复存在时问题为 `answered`。首版时间对应 API 的 `publishedAt`，本版时间对应 `updatedAt`。按问题拆出历史版本，按答复版本拆出名单，避免更正时把旧名单授权带到新版。
+**发布或更正答复时**，锁定问题，校验正文、统一答复标记与范围。范围为 `students` 时，服务端要求名单显式包含该问题的 `asker_member_id`，并逐人核对本班有效学生身份和作业访问权。缺少提问者或任一成员不符合条件时拒绝发布，保留原答复和名单。其他范围不写名单。
+
+校验通过后，先将已有答复标为非当前，再写入新版及其名单。任一步失败全部回滚。当前答复存在时问题为 `answered`。首版时间对应 API 的 `publishedAt`，本版时间对应 `updatedAt`。按问题拆出历史版本，按答复版本拆出名单，避免更正时把旧名单授权带到新版。
 
 **两次独立的可见性判断**（[SQ-02](../models/sq-02.puml)）
 
@@ -141,13 +143,13 @@ erDiagram
 | 普通答复 | 当前有效且访问者为提问者 | 仅在原问题下展示，授权教学人员可处理。公开问题不会公开普通答复。 |
 | 统一答复 | 当前有效，且范围为 `class` 或在该版 `students` 名单内 | 返回答复正文、更新时间、统一标记及可公开的问题摘要。隐藏提问者身份、实名或匿名设置和名单，不直接返回私有问题正文。 |
 
-提问者从原问题查看统一答复时也按本版范围判断。UC-08 要求提问者能看到答复，同时限制名单外学生访问。**待评审的方案**是在发布指定答复时提示发布者将提问者显式列入名单。读取时始终检查实际名单。
+提问者从原问题进入时也要通过当前答复的名单校验。发布时检查提问者在名单内，读取时无需为提问者另设例外。
 
 <a id="visibility-example"></a>
 
 ### 走查二　名单外学生访问指定答复
 
-作业 101 有两个问题。问题 301 的答复 401 全班可见。问题 302 已公开，原全班答复 400 更正为答复 402，范围为 `students`，仅列出课程成员 21 和 22。成员 23 在同班但不在名单内。
+作业 101 的问题 301 有一条全班可见的答复 401。成员 21 提出的问题 302 已公开，原答复 400 全班可见。教师尝试将范围改为 `students`，只选成员 22。因为漏选提问者 21，系统拒绝更正，400 仍有效。教师改选 21 和 22 后发布成功，新版 402 生效。成员 23 在同班但不在名单内。
 
 服务从会话确定账号，并核对目标作业访问权。列表与直链使用同一个查询。`$1` 是作业 ID，`$2` 是账号 ID，`$3` 是直链的答复 ID，列表传 `NULL`。从直链进入时按答复所属问题解析作业。
 
@@ -193,7 +195,7 @@ WHERE a.id = $1 AND a.current_requirement_version_id IS NOT NULL
 | 接口字段 | 数据来源 |
 | --- | --- |
 | `currentRequirementVersionId`、`currentVersionNo`、`criteria[].id` | 当前要求 ID、该版 `version_no`、按 `sort_no` 排列的维度 ID。草稿无当前 ID，版本号展示为 0。 |
-| `format.allowedExtensions`、`format.maxSizeBytes` | 对应版本的 `requirement_formats.extension` 列表及 `max_size_bytes`。UC-04 仅校验已配置的上限。此处按可空设计，建议 OD-04 在未配置时允许 `null`。 |
+| `format.allowedExtensions`、`format.maxSizeBytes` | 对应版本的 `requirement_formats.extension` 列表及 `max_size_bytes`（字节）。按 OD-04 的 `FileFormat` 契约，提供格式时须包含大小上限。更正未传 `format` 时沿用原版配置。上传文件大小等于上限时允许，超过时拒绝。 |
 | `submissionId`、`versionNo`、`sealedVersionNo`、`isCurrent` | 提交记录 ID、交稿版本号、封存指针所指版本号、作品 ID 是否等于当前稿 ID。未封存时 `sealedVersionNo` 为空。 |
 | `fileName`、`fileSize`、`submittedAt` | `work_versions.file_name`、`file_size`（`bigint`，字节）、`submitted_at`。存储键仅供服务定位文件。匿名评阅不返回原始文件名。 |
 | `isCurrent`（答复）、`visibility.scope`、`visibility.memberIds` | `assignment_answers.is_current_answer`、该版 `scope` 及其名单内的 `member_id`。名单用于授权配置与校验，学生读取答复时省略。 |
