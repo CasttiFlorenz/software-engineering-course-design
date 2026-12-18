@@ -1,0 +1,46 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+title ACS-DCV 远程查看摄像头画面
+
+|住户|
+start
+:在浏览器打开 SafeHome 网站;
+:输入用户 ID 和两级密码;
+|SafeHome|
+if (身份验证通过，且两个密码均至少 8 字符？) then (是)
+  :显示主要功能;
+else (否)
+  :提示登录失败;
+  stop
+endif
+|住户|
+:进入监控功能;
+repeat
+  if (从住宅平面图选择？) then (是)
+    |SafeHome|
+    :显示住宅平面图;
+    |住户|
+    :选择摄像头;
+  else (查看缩略图)
+    |SafeHome|
+    :显示所有摄像头缩略图;
+    |住户|
+    :选择要放大的摄像头;
+  endif
+  :确认查看;
+  |SafeHome|
+  :打开带摄像头编号的窗口;
+  :以每秒一帧显示画面;
+  |住户|
+repeat while (要切换摄像头？) is (是)
+  backward:关闭原窗口并返回平面图;
+->否;
+:结束查看;
+stop
+
+legend bottom
+  模型推断：登录失败提示后结束流程。
+  模型推断：住户可以主动结束查看。
+endlegend
+@enduml
