@@ -1,0 +1,136 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="技术架构" id="yangai">
+    <mxGraphModel pageWidth="1280" pageHeight="910">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="host" value="应用运行环境    /    Docker Compose" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;verticalAlign=top;spacingTop=9;spacingLeft=12;align=left;dashed=1;fontStyle=1;rounded=1;absoluteArcSize=1;arcSize=42;fillColor=#fafafa;strokeWidth=1.4;fontSize=20;">
+          <mxGeometry x="20" y="212" width="856" height="675" as="geometry" />
+        </mxCell>
+        <mxCell id="client" value="浏览器客户端&#xA;Vue 3  +  TypeScript" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#eeeeee;fontStyle=1;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="160" y="82" width="576" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="web" value="Web 容器    Nginx&#xA;静态资源分发与 API 反向代理" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="160" y="268" width="576" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="应用容器    /    Go 1.25+    模块化单体" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;verticalAlign=top;spacingTop=9;spacingLeft=12;align=left;dashed=1;fontStyle=1;rounded=1;absoluteArcSize=1;arcSize=42;fillColor=#e7e7e7;strokeWidth=1.4;fontSize=20;">
+          <mxGeometry x="54" y="406" width="788" height="298" as="geometry" />
+        </mxCell>
+        <mxCell id="entry" value="HTTP 接入层      net/http 路由、身份认证与请求校验" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#eeeeee;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="95" y="458" width="706" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="biz" value="业务层      用例协调、领域规则与构件接口" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#eeeeee;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="95" y="551" width="706" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="infra" value="基础设施层      数据访问、事务管理、文件存储与邮件适配" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#eeeeee;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="95" y="644" width="706" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL 17&#xA;业务数据与通知记录" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;shape=cylinder3;boundedLbl=1;size=10;">
+          <mxGeometry x="76" y="773" width="334" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="vol" value="私有文件卷（规划）&#xA;提交原件与修订文件" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;">
+          <mxGeometry x="486" y="773" width="334" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="build" value="构建与持续集成" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;verticalAlign=top;spacingTop=9;spacingLeft=12;align=left;dashed=1;fontStyle=1;rounded=1;absoluteArcSize=1;arcSize=42;fillColor=#e7e7e7;strokeWidth=1.4;fontSize=20;">
+          <mxGeometry x="932" y="82" width="310" height="425" as="geometry" />
+        </mxCell>
+        <mxCell id="ci" value="GitHub Actions&#xA;PR 自动检查" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#eeeeee;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="962" y="146" width="250" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="vite" value="Vite&#xA;前端构建" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="962" y="275" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="test" value="Go 测试与前端构建检查&#xA;Compose 启动验证" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=16;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="962" y="404" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="mail" value="第三方邮件服务&#xA;待办通知（规划）" vertex="1" parent="1" style="html=0;whiteSpace=wrap;strokeWidth=1.4;strokeColor=#303030;fillColor=#ffffff;fontColor=#171717;fontFamily=SimSun;fontSize=17;fillColor=#ffffff;fontSize=19;fontStyle=0;">
+          <mxGeometry x="970" y="622" width="234" height="89" as="geometry" />
+        </mxCell>
+        <mxCell id="eclientweb" parent="1" source="client" target="web" value="HTTP 请求" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ewebentry" parent="1" source="web" target="entry" value="HTTP  /api/" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eentrybiz" parent="1" source="entry" target="biz" value="用例调用" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ebizinfra" parent="1" source="biz" target="infra" value="适配接口" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="einfradb" parent="1" source="infra" target="db" value="SQL" edge="1" style="exitX=0.21;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="einfravol" parent="1" source="infra" target="vol" value="文件读写" edge="1" style="exitX=0.79;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="einframail" parent="1" source="infra" target="mail" value="异步投递" edge="1" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ecivite" parent="1" source="ci" target="vite" value="执行构建" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="evitetest" parent="1" source="vite" target="test" value="验证产物" edge="1" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eviteweb" parent="1" source="vite" target="web" value="静态资源" edge="1" style="exitX=0;exitY=0.5;entryX=1;entryY=0.55;strokeColor=#252525;strokeWidth=1.5;fontFamily=SimSun;fontSize=17;labelBackgroundColor=#ffffff;endArrow=open;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="client-tab-0.28" vertex="1" parent="client" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="13" width="20" height="10" />
+        </mxCell>
+        <mxCell id="client-tab-0.72" vertex="1" parent="client" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="43" width="20" height="10" />
+        </mxCell>
+        <mxCell id="web-tab-0.28" vertex="1" parent="web" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="15" width="20" height="10" />
+        </mxCell>
+        <mxCell id="web-tab-0.72" vertex="1" parent="web" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="45" width="20" height="10" />
+        </mxCell>
+        <mxCell id="entry-tab-0.28" vertex="1" parent="entry" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="9" width="20" height="10" />
+        </mxCell>
+        <mxCell id="entry-tab-0.72" vertex="1" parent="entry" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="30" width="20" height="10" />
+        </mxCell>
+        <mxCell id="biz-tab-0.28" vertex="1" parent="biz" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="9" width="20" height="10" />
+        </mxCell>
+        <mxCell id="biz-tab-0.72" vertex="1" parent="biz" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="30" width="20" height="10" />
+        </mxCell>
+        <mxCell id="infra-tab-0.28" vertex="1" parent="infra" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="8" width="20" height="10" />
+        </mxCell>
+        <mxCell id="infra-tab-0.72" vertex="1" parent="infra" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="27" width="20" height="10" />
+        </mxCell>
+        <mxCell id="ci-tab-0.28" vertex="1" parent="ci" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="14" width="20" height="10" />
+        </mxCell>
+        <mxCell id="ci-tab-0.72" vertex="1" parent="ci" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="44" width="20" height="10" />
+        </mxCell>
+        <mxCell id="vite-tab-0.28" vertex="1" parent="vite" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="13" width="20" height="10" />
+        </mxCell>
+        <mxCell id="vite-tab-0.72" vertex="1" parent="vite" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="43" width="20" height="10" />
+        </mxCell>
+        <mxCell id="test-tab-0.28" vertex="1" parent="test" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="15" width="20" height="10" />
+        </mxCell>
+        <mxCell id="test-tab-0.72" vertex="1" parent="test" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="45" width="20" height="10" />
+        </mxCell>
+        <mxCell id="mail-tab-0.28" vertex="1" parent="mail" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="20" width="20" height="10" />
+        </mxCell>
+        <mxCell id="mail-tab-0.72" vertex="1" parent="mail" style="fillColor=#ffffff;strokeColor=#222222;strokeWidth=1.3;">
+          <mxGeometry as="geometry" x="-10" y="59" width="20" height="10" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
