@@ -1,0 +1,94 @@
+@startuml
+title ACS-DCV：通过互联网访问监控并查看摄像头画面
+
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #EDF4FC
+  BorderColor #40566F
+}
+skinparam noteBackgroundColor #FFF4CC
+
+|住户|
+start
+:通过浏览器访问 SafeHome 网站;
+
+repeat
+  :输入用户 ID 和两级密码;
+
+  |SafeHome 系统|
+  :检查两个密码是否均至少 8 个字符，\n并验证登录凭据;
+
+  if (验证通过？) then (是)
+  else (否)
+    #FFF4CC:提示验证失败;
+    note right
+      【推断】叙述未规定
+      验证失败时的提示方式。
+    end note
+
+    |住户|
+    if (重新输入？【推断】) then (是)
+    else (否)
+      #FFF4CC:放弃本次访问;
+      stop
+    endif
+  endif
+
+repeat while (验证未通过？) is (是) not (否)
+
+|SafeHome 系统|
+:显示主要功能;
+
+|住户|
+:进入监控功能;
+
+|SafeHome 系统|
+:显示住宅平面图;
+note right
+  【推断】将平面图作为
+  首次进入监控后的默认界面。
+  叙述仅明确切换摄像头时
+  重新显示平面图。
+end note
+
+repeat
+  |住户|
+  if (摄像头选择方式？) then (平面图)
+    :从住宅平面图选择摄像头;
+  else (缩略图)
+    :请求查看所有摄像头的缩略图;
+
+    |SafeHome 系统|
+    :显示所有摄像头的缩略图;
+
+    |住户|
+    :选择其中一个摄像头放大;
+  endif
+
+  :确认查看;
+
+  |SafeHome 系统|
+  :打开带有摄像头编号的窗口;
+  :以每秒一帧显示所选摄像头画面;
+
+  |住户|
+  :观看画面;
+
+  if (切换摄像头？) then (是)
+    |SafeHome 系统|
+    :关闭原摄像头窗口;
+    :重新显示住宅平面图;
+  else (否)
+    |住户|
+    #FFF4CC:结束本次查看;
+    note right
+      【推断】增加结束路径。
+      不切换时也可以继续观看，
+      叙述未规定具体退出操作。
+    end note
+    stop
+  endif
+
+repeat while (继续选择摄像头) is (是)
+
+@enduml
