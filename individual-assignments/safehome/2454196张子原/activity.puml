@@ -1,0 +1,24 @@
+@startuml
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+skinparam conditionEndStyle hline
+title SafeHome ACS-DCV 首轮活动图\n通过互联网访问监控并查看摄像头画面
+
+start
+:住户打开浏览器;
+:访问 SafeHome 网站;
+:输入用户 ID 和两级密码;
+:验证通过;
+:进入监控功能;
+:在住宅平面图选择摄像头;
+:确认查看;
+:在带摄像头编号的窗口显示画面（每秒一帧）;
+repeat
+  :切换摄像头;
+  :关闭原窗口;
+  :在住宅平面图选择另一个摄像头;
+repeat while (继续查看?) is (是)
+:退出监控;
+stop
+
+@enduml
