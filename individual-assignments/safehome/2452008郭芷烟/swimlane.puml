@@ -1,0 +1,86 @@
+@startuml
+skinparam monochrome true
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+
+title ACS-DCV 远程查看摄像头画面泳道图
+
+|住户|
+start
+:通过浏览器访问 SafeHome 网站;
+
+|SafeHome 网站|
+:显示登录页面;
+
+repeat
+  |住户|
+  :输入用户 ID 和两级密码;
+
+  |SafeHome 网站|
+  :检查每级密码是否至少 8 个字符\n并验证身份;
+  if (验证通过？) then (是)
+    break
+  else (否)
+    :提示登录失败;
+  endif
+
+  |住户|
+repeat while (重新登录？) is (是) not (否)
+
+|SafeHome 网站|
+if (已通过身份验证？) then (是)
+  :显示主要功能;
+else (否)
+  stop
+endif
+
+|住户|
+:进入监控功能;
+
+repeat
+  |监控子系统|
+  :显示住宅平面图;
+
+  |住户|
+  if (查看所有摄像头缩略图？) then (是)
+    |监控子系统|
+    :显示所有摄像头的缩略图;
+    |住户|
+    :选择一个缩略图放大;
+  else (否)
+    :从平面图选择摄像头;
+  endif
+
+  |住户|
+  if (确认查看？) then (是)
+    |监控子系统|
+    if (摄像头设有访问密码？) then (是)
+      |住户|
+      :输入摄像头访问密码;
+      |监控子系统|
+      :验证摄像头访问密码;
+      if (密码正确？) then (是)
+      else (否)
+        :提示访问被拒绝;
+        stop
+      endif
+    else (否)
+    endif
+  else (否)
+    stop
+  endif
+
+  |监控子系统|
+  :打开标有摄像头编号的窗口;
+  :以每秒一帧持续显示监控画面;
+
+  |住户|
+  :选择切换摄像头或结束查看;
+
+  |监控子系统|
+  :关闭当前画面窗口;
+  |住户|
+repeat while (切换摄像头？) is (是) not (否)
+
+stop
+@enduml
