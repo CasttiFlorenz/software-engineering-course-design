@@ -1,0 +1,142 @@
+name: 用户故事 / 新功能
+description: 新增或改变用户可以验收的行为
+title: '[feature] '
+labels:
+- type:feature
+- status:triage
+body:
+- type: dropdown
+  id: owner
+  attributes:
+    label: 负责人
+    description: 创建后将此人设为唯一 Assignee。
+    options:
+    - CasttiFlorenz
+    - ruiyan15
+    - zcr324
+    - Shanyou-Fusu
+    - StellarX12
+  validations:
+    required: true
+- type: dropdown
+  id: reviewer
+  attributes:
+    label: 指定评审员
+    description: 必须与负责人不同。开 PR 时请求此人评审。
+    options:
+    - CasttiFlorenz
+    - ruiyan15
+    - zcr324
+    - Shanyou-Fusu
+    - StellarX12
+  validations:
+    required: true
+- type: dropdown
+  id: priority
+  attributes:
+    label: 优先级
+    description: 分诊时添加同名标签。
+    options:
+    - priority:p0 立即止损
+    - priority:p1 本轮必须
+    - priority:p2 常规排期
+    - priority:p3 可延期
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: 主领域
+    description: 分诊时添加同名标签。
+    options:
+    - area:platform 基础设施与持续交付
+    - area:identity 身份与权限
+    - area:assignment 作业与答疑
+    - area:submission 交稿与封存
+    - area:review 互评与补派
+    - area:revision 修订与验收
+    - area:notification 通知
+    - area:quality 测试与质量
+    - area:docs 文档与过程
+  validations:
+    required: true
+- type: dropdown
+  id: iteration
+  attributes:
+    label: 目标增量
+    description: 创建后设置对应的 Milestone。
+    options:
+    - M1
+    - M2
+    - M3
+    - 待排期
+  validations:
+    required: true
+- type: input
+  id: depends
+  attributes:
+    label: 依赖与阻塞
+    description: 填写前置 Issue 编号、需要的交付物和解除阻塞的条件。无依赖填“无”。
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: 功能目标与范围
+    description: 作为谁，希望完成什么，为什么？关联 US、FR、UC 或变更申请。
+    value: |-
+      作为【角色】，我希望【操作】，以便【目的】。
+
+      - 需求依据：【US、FR、UC 或已批准的变更】
+      - 本次交付：【页面、操作及权限范围】
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: 验收标准
+    description: 先用一段话描述完整的验收过程和通过条件，再在表中逐项列出正常与异常场景。提交前替换所有括号提示。
+    value: |-
+      **完成状态**　【角色】从【页面或入口】完成【操作】后，可以看到【结果】。重新进入时【应保留的状态】。遇到【异常或越权】时，【系统反馈及数据保护要求】。
+
+      **验收场景**
+
+      | 场景 | Given 前提 | When 操作 | Then 预期结果 |
+      | --- | --- | --- | --- |
+      | 正常流程 | | | |
+      | 关键异常 | | | |
+  validations:
+    required: true
+- type: textarea
+  id: tests
+  attributes:
+    label: 测试要求
+    description: 每个场景单独一行。建单时填预期结果，提交 PR 时附实际结果。
+    value: |-
+      | 测试类型 | 测试对象 | 输入或操作 | 预期结果 |
+      | --- | --- | --- | --- |
+      | 单元测试 | | | |
+      | 集成测试 | | | |
+
+      负责人在同一 PR 提交测试代码，附运行命令、实测结果及未测项。覆盖正常和异常场景。修复缺陷时先补能复现问题的测试。某类测试不适用时，在该行说明原因、替代验证步骤及通过条件。
+  validations:
+    required: true
+- type: textarea
+  id: impact
+  attributes:
+    label: 文档核对与修订
+    description: 建单时保留表格，开发过程中填写实际核对结果，提交 PR 时确认最终改动。
+    value: |
+      开发过程中由负责人自行查阅相关资料，按实际发现填写下表。建单时无需预判具体修改位置。每处变更可单独列一行，无需调整时写明核对依据。
+
+      | 文档 | 查阅范围（供参考） | 实际位置与核对结果 | 处理方式 | 变更内容及理由 |
+      | --- | --- | --- | --- | --- |
+      | 用户故事与需求规约 | US、SRS 中的 FR、UC、NFC、用例图、需求追溯矩阵 | | | |
+      | 需求分析模型 | 分析规约、类图、顺序图、状态图、分析模型追溯矩阵 | | | |
+      | 概要设计 | 架构图、ER 图、数据字典、接口说明、OpenAPI、ADR | | | |
+
+      处理方式填写新增、修改、删除或无需调整。若现有文档找不到对应说明，或图文与已确认的业务规则不一致，可在本次 PR 中直接增删或修改文字和图件，同步维护引用和追溯关系。实现有误时修正代码。涉及新增或改变业务规则时，先在 Issue 中提出变更申请，获批后实施。
+
+      在 Issue 中记录核对结果和修改计划，在 PR 中列明实际文件、章节或图名、变更前后及验证结果。改图时同步提交可编辑源文件和 PNG，删除图件时清理对应文件及引用。修改正式文档或所属图件时，更新文档页首版本号及 docs/README.md，并在 docs/CHANGELOG.md 记录新旧版本、变更内容、理由、影响范围、验证结果及 Issue 和 PR 链接。
+  validations:
+    required: true
