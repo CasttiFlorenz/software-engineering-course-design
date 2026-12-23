@@ -27,7 +27,7 @@ docker compose up --build --wait
 | 工程协作 | GitHub Actions、Issues、PR | 验证构建、记录需求与评审 |
 | 外部集成 | 第三方邮件服务，待接入 | 评阅和补派提醒 |
 
-[选型依据、部署结构与接入边界](docs/design/technology-stack.md)
+[选型依据、部署结构与接入边界](docs/04-high-level-design/architecture/technology-stack.md)
 
 ## 项目功能
 
@@ -42,6 +42,8 @@ docker compose up --build --wait
 
 ## 小组协作
 
+[文档中心](docs/README.md) | [Issue 与评审 SOP](docs/05-detailed-design/sop.md#sop) | [迭代交付清单](docs/05-detailed-design/detailed-design.md#plan) | [文档变更记录](docs/CHANGELOG.md)
+
 | 岗位 | 职责 | 负责人 |
 | --- | --- | --- |
 | 项目经理 | 计划、跟踪、变更及风险管理 | 待组内确认 |
@@ -51,7 +53,7 @@ docker compose up --build --wait
 | 测试／质量工程师 | 测试设计、组织评审与缺陷跟踪 | 待组内确认 |
 | AI 使用负责人（可兼任） | 记录 AI 使用、人工复核及最终报告 | 待组内确认 |
 
-**开发与 Git 提交规范**集中在根目录的 [CONTRIBUTING.md](CONTRIBUTING.md)，涵盖分支命名、`type(scope): summary` 提交格式、Issue、PR、评审与提交前验证。
+[开发与 Git 提交规范](docs/05-detailed-design/sop.md#standards)，涵盖分支命名、`type(scope): summary` 提交格式、Issue、PR、评审与提交前验证。
 
 ## 仓库目录
 
@@ -66,16 +68,12 @@ docker compose up --build --wait
 ├── migrations/              # PostgreSQL 迁移约定
 ├── docs/
 │   ├── README.md            # 文档索引
-│   ├── work-plans/          # 课程周计划、调研与 SRS 分工
-│   ├── research-reports/    # 调研报告
-│   ├── user-stories/        # 用户故事与验收标准
-│   ├── requirements/        # SRS、用例与追溯矩阵
-│   ├── models/              # 分析模型源文件
-│   ├── design/              # 技术选型、架构和接口设计
-│   ├── testing/             # 测试计划和验证记录
-│   ├── delivery/            # 迭代回顾、答辩与交付资料
-│   ├── development.md       # 开发环境与验证命令
-│   └── deployment.md        # 本机部署、共享数据库与备份
+│   ├── 01-research/          # 第 1-2 课：调研与用户故事
+│   ├── 02-requirements/      # 第 3 课：SRS、用例图与追溯矩阵
+│   ├── 03-analysis/          # 第 4-5 课：分析规约与模型
+│   ├── 04-high-level-design/ # 第 6 课：概要设计、ADR、接口
+│   ├── 05-detailed-design/   # 第 7 课：详细设计、开发规范与迭代准备
+│   └── 06-devops/            # 第 8 课：迭代执行、运维与交付
 ├── .env.example             # Compose 本地配置示例
 ├── compose.yaml             # Web、API 与数据库服务编排
 ├── Dockerfile               # Go API 镜像

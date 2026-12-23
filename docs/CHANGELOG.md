@@ -1,0 +1,88 @@
+# 研改文档变更记录
+
+以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
+
+## 第 7 课 - 详细设计规约与迭代计划 v1.0
+
+[详细设计规约](05-detailed-design/detailed-design.md)与[测试计划](05-detailed-design/test-plan.md)分别以 v1.0 作为首次定稿版本，待课堂评审签字。测试计划单独成册，集中管理三轮测试场景、非功能判据和放行条件，规约保留里程碑验收标准。此前第 7 课详细设计相关条目中的 v1.1 至 v1.6 为内部修订编号，仅保留修改过程。三轮排期和验收标准不变。
+
+## 第 7 课 - 详细设计规约与迭代计划 v1.5 → v1.6
+
+为适应剩余开发时间，[M1](05-detailed-design/detailed-design.md#m1) 从十个工作日缩至五个，交稿演示提前至第 3 天。M2、M3 各前移五个工作日，总周期由 20 天缩至 15 个工作日。三轮交付范围和验收标准不变。关联[任务 #125](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/125)。
+
+## 第 7 课 - 详细设计规约与迭代计划 v1.4 → v1.5
+
+- **排期**　原计划首轮五天同时完成基础设施与六个构件。调整为首周演示交稿、次周验收全流程，补充三轮交接数据和回顾要求，日期待课堂确认。
+- **测试**　原放行条件未明确集成测试范围。按轮列出必测项，将 23 个用例对应到 9 组验收场景和构件，新增 IT-11 联合恢复，按 SRS 修正反馈处理选项和非功能判据。
+- **核对依据**　[任务 #125](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/125)、[SRS](02-requirements/SRS.md) 与[详细设计第 6 节](05-detailed-design/test-plan.md)。本次为计划核对，实测结果随迭代报告归档。
+
+## 协作模板 - 文档差异与变更记录
+
+Feature、Task 和 Bug 表单明确缺项、实现偏差与文档更正的处理方式。各任务负责人随 PR 提交测试代码并记录运行结果。保留执行要求供单独复制，PR 回填实测证据，无影响时说明核对范围及理由。
+
+## 第 7 课 - 详细设计 v1.4 与团队 SOP v1.0
+
+按课堂交付范围拆分文档。[详细设计规约](05-detailed-design/detailed-design.md)保留构件设计、部署图、里程碑、验收标准、测试计划、风险预案和评审记录。[团队 SOP](05-detailed-design/sop.md)独立维护过程模型、任务分配、提交与评审、版本管理、发布和回顾。ENG-01 与 ENG-17 移入 SOP，业务接口不变。
+
+## 第 7 课 - v1.3 统一详细设计与开发规约
+
+为便于按迭代核对实现与验收，将构件设计、工程任务、测试计划、协作 SOP 和提交规范合并到[同一份规约](05-detailed-design/detailed-design.md)。各轮验收场景移至对应构件之后，统一更新文档入口，并修正 SRS 性能测试证据的归档路径。业务范围和接口契约不变。
+
+## 第 7 课 - v1.2 构件与基础设施补全
+
+[任务 #125](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/125) / 待评审合并
+
+| 文档 | 版本 | 修改前后与理由 | 核查依据 |
+| --- | --- | --- | --- |
+| [详细设计](05-detailed-design/detailed-design.md) | v1.1 → v1.2 | 多个构件原来共用概述，现按 6、5、5 个构件分别说明代码位置、接口、数据和失败处理。 | C01 至 C16 与 41 个已有操作对应，新增接口和表单独列明。 |
+| [迭代计划](05-detailed-design/detailed-design.md#plan) | v1.1 → v1.2 | 增加授权、前端公共层、调度、幂等、并发与投递恢复，防止基础能力无人实现。 | 逐轮链接构件和必测场景。 |
+| [测试计划](05-detailed-design/test-plan.md) | v1.1 → v1.2 | 补充十项独立集成检查，覆盖越权、回滚、服务重启及投递竞争。 | IT-01 至 IT-10 待编码后执行。 |
+
+## 第 7 课 - 按迭代细化构件并接入 Resend 设计
+
+关联 [#125](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/125)，待评审。以下为设计变更，不代表已部署。
+
+| 文档 | 版本 | 原设计与调整理由 | 核对方式 |
+| --- | --- | --- | --- |
+| [详细设计与部署图](05-detailed-design/detailed-design.md) | v1.0 → v1.1 | 从两个独立构件扩展为三轮实施顺序，补齐页面、事务和接口归属。部署图采用 Resend HTTPS 连接。 | 核对 41 个既有操作，三项新增会话接口单列。 |
+| [ADR-009](04-high-level-design/architecture-decisions.md#adr-009) | v1.0 → v1.1 | 通知供应商确定为 Resend，保留异步投递与持久化待办。 | 核对请求键有效期、消息 ID 和重试策略。 |
+| [迭代计划](05-detailed-design/detailed-design.md#plan)、[测试计划](05-detailed-design/test-plan.md) | 各 v1.0 → v1.1 | 逐轮引用构件说明，邮件验证改用 HTTP 模拟服务。 | 设计超时、限流、重试和授权失败场景，待开发后实测。 |
+
+## v1.0 - 首次统一文档基线
+
+| 文档 | 修改前 | 修改后 | 理由 |
+| --- | --- | --- | --- |
+| [用户故事清单](01-research/user-stories.md) | 12 份调研故事，部分同时描述多个目标 | 拆为 US-01 至 US-23，只标 R 来源，后续关联由矩阵维护，保留[历史汇总](01-research/stories/archive/summary-12.md) | 使每个开发任务能独立验收，不改变 SRS 业务范围。 |
+| [SRS](02-requirements/SRS.md) 与[需求追溯矩阵](02-requirements/requirements-traceability.md) | SRS 已为 v1.0，矩阵沿用阶段号 v0 | 保留 SRS 基线，矩阵统一为 v1.0，并更新交叉引用 | 统一文档入口，保留原有 FR、UC、NFR 与 NFC 编号。 |
+| [需求分析规约](03-analysis/analysis-specification.md) 与[分析模型矩阵](03-analysis/analysis-traceability.md) | 只有 R 编号，分析矩阵标为 v1 | 补充 US 入口，支持从故事跳转到模型行并返回 | 避免拆分后丢失原调研证据。 |
+| [概要设计](04-high-level-design/high-level-design.md)与 [ADR](04-high-level-design/architecture-decisions.md) | 规约与工作材料混排 | 两份正式文件定稿，架构说明、技术选型及两份数据模型归入过程材料 | 区分交付基线与设计依据。 |
+| 图件和目录 | 图件集中在 models 和 design | 用例图归需求，类图、顺序图和状态图归分析，架构与 ER 图按领域配对归档 | 便于同步修改图源与 PNG。 |
+| [协作 SOP](05-detailed-design/sop.md#sop) 与[迭代清单](05-detailed-design/detailed-design.md#plan) | 只有故事模板，里程碑偏重业务功能 | 增加三类表单、指定评审、版本规则与工程任务 | 使协作、测试、文档与部署可以共同验收。 |
+
+文件迁移：`user-stories-summary.md` → `user-stories.md`，`traceability-matrix.md` → `requirements-traceability.md`，`analysis-model-report.md` → `analysis-specification.md`，`overview-design.md` → `high-level-design.md`，`adr/001-application-architecture.md` → `04-high-level-design/architecture-decisions.md`。SRS.md 保留文件名，移入 `02-requirements/`。
+
+按第 1-8 课的交付要求分为六组，原 work-plans 中的阶段计划随规约归档。第 4-5 课共享 `03-analysis/models/`，第 6 课的规约、API 与 ADR 同组维护。详见[课程任务对照](course-index.md)。
+
+## 第 7 课 - 开发准备 v1.0
+
+关联 [DD-01 / #125](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/125)，待评审合并。
+
+| 原有材料 | 本次更新 | 理由与验证 |
+| --- | --- | --- |
+| 概要设计与归档说明 | 新增[详细设计](05-detailed-design/detailed-design.md)和黑白部署图 | 明确两个核心构件的编码边界。对照 Compose、Nginx 和接口契约检查，保留评审项。 |
+| 工程任务清单 | [迭代计划](05-detailed-design/detailed-design.md#plan)与[测试计划](05-detailed-design/test-plan.md)定稿 | 每轮关联场景、通过条件及失败处理。实际测试结果随迭代记录。 |
+| 开发约定分散在根目录与第 06 组 | [开发规范](05-detailed-design/sop.md#sop)集中在第 05 组 | 在编码前明确协作要求，GitHub 模板和 CI 入口位置不变。 |
+
+## 后续条目模板
+
+复制到上方，按新到旧排列。每份受影响文档单列一行。尚未合并时填“待合并”，不得提前写成已发布。
+
+```markdown
+## 日期或迭代 - 变更主题
+
+申请 Issue / 批准记录 / PR / 生效提交：
+
+| 文档及章节 | 旧版 → 新版 | 修改前 | 修改后 | 修改理由 | 影响与验证证据 |
+| --- | --- | --- | --- | --- | --- |
+| 文档链接 | v1.0 → v1.1 | 旧规则 | 新规则 | 业务依据或缺陷 | 关联用例、图件和回归结果 |
+```
