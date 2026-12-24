@@ -1,3 +1,3 @@
-# 迭代记录
+# 迭代证据归档
 
-按 [Milestone 计划](../../05-detailed-design/detailed-design.md#plan) 分轮建立 `iteration-01.md`、`iteration-02.md`、`iteration-03.md`。采用[开发过程文末模板](../../05-detailed-design/sop.md#process)，在同一份文件中记录计划、实际交付、测试证据、评审反馈与回顾。
+此目录保存实际测试报告、部署日志及演示证据。三轮计划、验收标准、交付记录和回顾统一维护在详细设计规约第 3 章。

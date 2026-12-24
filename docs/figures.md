@@ -86,3 +86,11 @@
 ## 部署图
 
 [PNG](05-detailed-design/deployment/deployment.png) / [draw.io 源文件](05-detailed-design/deployment/deployment.drawio)
+
+## 构件活动图
+
+| 图件 | 预览 | 可编辑源文件 |
+| --- | --- | --- |
+| 交稿与截止复核 | [PNG](05-detailed-design/activities/submission.png) | [Draw.io](05-detailed-design/activities/submission.drawio) |
+| 互评发布 | [PNG](05-detailed-design/activities/allocation.png) | [Draw.io](05-detailed-design/activities/allocation.drawio) |
+| 补派与迟交裁决 | [PNG](05-detailed-design/activities/replacement.png) | [Draw.io](05-detailed-design/activities/replacement.drawio) |

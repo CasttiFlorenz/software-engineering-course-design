@@ -21,7 +21,7 @@
 | [需求分析规约](03-analysis/analysis-specification.md) | v1.0 | 定稿 |
 | [分析模型追溯矩阵](03-analysis/analysis-traceability.md) | v1.0 | 定稿 |
 | [概要设计规约](04-high-level-design/high-level-design.md) | v1.0 | 定稿 |
-| [架构决策记录（ADR）](04-high-level-design/architecture-decisions.md) | v1.1 | 定稿 |
+| [架构决策记录（ADR）](04-high-level-design/architecture-decisions.md) | v1.0 | 定稿 |
 | [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.0 | 文本定稿，待签字 |
 | [测试计划](05-detailed-design/test-plan.md) | v1.0 | 文本定稿，待执行 |
 
@@ -38,6 +38,7 @@
 | 分析 | [类图与 CRC 卡](03-analysis/models/classes/) / [顺序图](03-analysis/models/sequence/) / [状态图](03-analysis/models/state/) |
 | 架构 | [架构与模块说明](04-high-level-design/architecture/module-design.md) / [技术选型](04-high-level-design/architecture/technology-stack.md) / [架构图件](04-high-level-design/architecture/) |
 | 数据库 | [课程、作业与提交](04-high-level-design/database/course-submission.md) / [互评与修订](04-high-level-design/database/review-revision.md) / [ER 图件](04-high-level-design/database/) |
+| 构件活动 | [交稿、互评发布和补派裁决](figures.md#构件活动图) |
 | 部署 | [部署图与源文件](05-detailed-design/deployment/) |
 | 接口 | [OpenAPI 契约](04-high-level-design/api/openapi.yaml) |
 
