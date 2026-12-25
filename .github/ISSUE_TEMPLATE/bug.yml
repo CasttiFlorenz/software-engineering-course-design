@@ -3,7 +3,7 @@ description: 实际行为偏离已批准要求
 title: '[bug] '
 labels:
 - type:bug
-- status:triage
+- status:ready
 body:
 - type: dropdown
   id: owner
@@ -35,7 +35,7 @@ body:
   id: priority
   attributes:
     label: 优先级
-    description: 分诊时添加同名标签。
+    description: 建单时添加同名标签。
     options:
     - priority:p0 立即止损
     - priority:p1 本轮必须
@@ -47,7 +47,7 @@ body:
   id: area
   attributes:
     label: 主领域
-    description: 分诊时添加同名标签。
+    description: 建单时添加同名标签。
     options:
     - area:platform 基础设施与持续交付
     - area:identity 身份与权限
@@ -75,8 +75,9 @@ body:
 - type: input
   id: depends
   attributes:
-    label: 依赖与阻塞
-    description: 填写前置 Issue 编号、需要的交付物和解除阻塞的条件。无依赖填“无”。
+    label: 前置任务
+    description: 只填本仓库必须先完成的 Issue 编号，多个用顿号分隔，无依赖填无。
+    placeholder: '#128、#130 或 无'
   validations:
     required: true
 - type: textarea
@@ -124,7 +125,7 @@ body:
 - type: textarea
   id: impact
   attributes:
-    label: 文档核对与修订
+    label: 需求变更修订
     description: 建单时保留表格，开发过程中填写实际核对结果，提交 PR 时确认最终改动。
     value: |
       开发过程中由负责人自行查阅相关资料，按实际发现填写下表。建单时无需预判具体修改位置。每处变更可单独列一行，无需调整时写明核对依据。
@@ -135,8 +136,25 @@ body:
       | 需求分析模型 | 分析规约、类图、顺序图、状态图、分析模型追溯矩阵 | | | |
       | 概要设计 | 架构图、ER 图、数据字典、接口说明、OpenAPI、ADR | | | |
 
-      处理方式填写新增、修改、删除或无需调整。若现有文档找不到对应说明，或图文与已确认的业务规则不一致，可在本次 PR 中直接增删或修改文字和图件，同步维护引用和追溯关系。实现有误时修正代码。涉及新增或改变业务规则时，先在 Issue 中提出变更申请，获批后实施。
+      1. 发现需要新增、修改或删除需求时，立即暂停受影响的开发，给原任务加 flag:blocked。由发现人使用[需求变更申请](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/new?template=requirement-change.yml)另建 Issue，双向关联原任务。已有同一申请时直接关联。
+      2. 申请人指定文档 PR 负责人和另一名评审员。需求负责人记录评审意见及批准决定。未批准不得按新规则开发。
+      3. 批准后，指定负责人单独发起文档 PR，关联变更单和原任务，只提交规约、图件、追溯与版本记录。每张模型图独立 PR，向指定评审员请求 Review。
+      4. 指定评审员批准、检查通过且相关文档 PR 全部合入 main 后，回填链接和新版本，关闭变更单。原任务负责人同步 main，更新验收标准，解除该项阻塞后才能恢复开发。
+
+      回填：变更 Issue / 文档负责人 / 评审员 / 批准记录 / 已合并 PR / 新版本。无变更说明依据；仅代码偏离既有规则时修复代码，文字勘误不走需求变更。
 
       在 Issue 中记录核对结果和修改计划，在 PR 中列明实际文件、章节或图名、变更前后及验证结果。改图时同步提交可编辑源文件和 PNG，删除图件时清理对应文件及引用。修改正式文档或所属图件时，更新文档页首版本号及 docs/README.md，并在 docs/CHANGELOG.md 记录新旧版本、变更内容、理由、影响范围、验证结果及 Issue 和 PR 链接。
+  validations:
+    required: true
+- type: textarea
+  id: evidence
+  attributes:
+    label: 追溯、人工把关与证据
+    description: 建单填写依据、人工工作范围和验收人。开发与评审后补齐实际记录。
+    placeholder: |
+      - 依据与责任：填写需求编号 → 设计章节或接口 → 测试用例，指定客户视角验收人。新增规则附申请、批准记录和已合并文档 PR；无对应业务需求的工程工作写明验证依据。
+      - 人工工作：本人编写核心算法与关键模块。客户视角成员亲自编写验收用例并决定是否通过。模型图每图一个 PR。
+      - AI 声明：工具、用途、文件、估计比例及人工复核方法，未使用写明。严禁输入密钥、个人数据及第三方机密。
+      - 交付回填：PR、独立人工评审、CI、实测与覆盖率证据。缺项写明原因及替代验证。CI 失败禁止合并。
   validations:
     required: true

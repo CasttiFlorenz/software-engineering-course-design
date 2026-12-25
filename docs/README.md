@@ -44,6 +44,7 @@
 
 ## 开发与交付
 
+- [开发评审单](06-devops/review-record.md) / [课程评分核对表](05-detailed-design/grading-checklist.md)
 - [开发过程与迭代约定](05-detailed-design/sop.md#process) / [Issue 与评审 SOP](05-detailed-design/sop.md#sop) / [Git 规范](../CONTRIBUTING.md)
 - [文档变更记录](CHANGELOG.md) / [迭代交付清单](05-detailed-design/detailed-design.md#plan) / [逐课检查点](course-index.md)
 - [调研报告](01-research/reports/) / [模型与图源](03-analysis/) / [接口契约](04-high-level-design/api/openapi.yaml)

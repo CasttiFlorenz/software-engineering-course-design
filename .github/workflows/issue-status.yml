@@ -1,0 +1,91 @@
+name: Issue lifecycle
+on:
+  issues:
+    types: [opened, edited, reopened, closed, labeled, unlabeled]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, converted_to_draft, review_requested, closed, edited]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/labels.json', '.github/workflows/issue-status.yml']
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+jobs:
+  update:
+    if: "!github.event.pull_request || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const p = context.payload, repo = context.repo
+            const api = github.rest.issues
+            if (['push','workflow_dispatch'].includes(context.eventName)) {
+              const {data} = await github.rest.repos.getContent({...repo,path:'.github/labels.json',ref:'main'})
+              const labels = JSON.parse(Buffer.from(data.content,'base64').toString())
+              const existing = await github.paginate(api.listLabelsForRepo,{...repo,per_page:100})
+              for (const label of labels) {
+                const old = existing.find(l => l.name === label.name)
+                if (!old) await api.createLabel({...repo,...label})
+                else if (old.color.toUpperCase() !== label.color || old.description !== label.description)
+                  await api.updateLabel({...repo,...label})
+              }
+            }
+            const pr = p.pull_request
+            let state = 'doing', ids = []
+            if (pr) {
+              if (p.action === 'edited' && !p.changes?.body) return
+              if (p.review && p.review.state !== 'changes_requested') return
+              if (p.review && p.review.commit_id !== pr.head.sha) return
+              if (pr.state === 'closed' && p.action !== 'closed') return
+              ids = Array.from((pr.body || '').matchAll(/^Refs[ \t]+#([0-9]+)[ \t]*\r?$/gim),m=>Number(m[1]))
+              state = pr.merged ? 'verify' : pr.draft || p.review || p.action === 'closed' ? 'doing' : 'review'
+            }
+            const open = pr ? [] : await github.paginate(api.listForRepo,{...repo,state:'open',per_page:100})
+            const cache = new Map(open.map(i=>[i.number,i]))
+            async function get(n) {
+              if (!cache.has(n)) {
+                try {cache.set(n,(await api.get({...repo,issue_number:n})).data)}
+                catch(e){if(e.status!==404) throw e; return null}
+              }
+              return cache.get(n)
+            }
+            if (!pr) {
+              if (p.issue) ids.push(p.issue.number)
+              for (const i of open)
+                if (!i.pull_request && i.labels.some(l=>l.name.startsWith('status:'))) ids.push(i.number)
+            }
+            for (const issue_number of new Set(ids)) {
+              const args = {...repo,issue_number}
+              const issue = await get(issue_number)
+              if (!issue || issue.pull_request) continue
+              if (pr && (issue.state==='closed' || !issue.assignees.some(a=>a.login===pr.user.login))) continue
+              const names=issue.labels.map(l=>l.name)
+              const body=issue.body||''
+              const field=(body.match(/^\| *前置任务 *\|([^|\n]*)\|/m)?.[1] ??
+                body.match(/^### 前置任务\s*\n([^\n]+)/m)?.[1] ?? '无').trim()
+              let blocked=names.includes('flag:blocked')
+              if (field!=='无') {
+                if (!/^#\d+(?:[、,，\s]+#\d+)*$/.test(field)) blocked=true
+                for (const [,id] of field.matchAll(/#(\d+)/g)) {
+                  const dep=await get(Number(id))
+                  if (!dep || dep.pull_request || dep.state!=='closed' || dep.state_reason!=='completed') {
+                    blocked=true
+                    break
+                  }
+                }
+              }
+              let next=pr?state:['doing','review','verify'].find(v=>names.includes('status:'+v))||'ready'
+              if (p.action==='reopened' && p.issue?.number===issue_number) next='ready'
+              if (blocked) next='blocked'
+              if (issue.state==='closed') next=issue.state_reason==='completed'?'done':'cancelled'
+              const target='status:'+next
+              if (!names.includes(target)) await api.addLabels({...args,labels:[target]})
+              for (const name of names.filter(n=>n.startsWith('status:') && n!==target))
+                await api.removeLabel({...args,name})
+            }
