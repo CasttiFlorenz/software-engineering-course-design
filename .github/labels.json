@@ -1,0 +1,127 @@
+[
+  {
+    "name": "type:feature",
+    "color": "2563EB",
+    "description": "用户可验收的行为"
+  },
+  {
+    "name": "type:task",
+    "color": "2563EB",
+    "description": "工程交付或变更申请"
+  },
+  {
+    "name": "type:bug",
+    "color": "2563EB",
+    "description": "偏离既定行为"
+  },
+  {
+    "name": "status:triage",
+    "color": "0E8A76",
+    "description": "待澄清和排期"
+  },
+  {
+    "name": "status:ready",
+    "color": "0E8A76",
+    "description": "就绪待领取"
+  },
+  {
+    "name": "status:doing",
+    "color": "0E8A76",
+    "description": "正在实现"
+  },
+  {
+    "name": "status:review",
+    "color": "0E8A76",
+    "description": "等待指定评审员"
+  },
+  {
+    "name": "status:verify",
+    "color": "0E8A76",
+    "description": "合并后待验收"
+  },
+  {
+    "name": "status:done",
+    "color": "0E8A76",
+    "description": "验收通过"
+  },
+  {
+    "name": "status:cancelled",
+    "color": "0E8A76",
+    "description": "不实施并注明理由"
+  },
+  {
+    "name": "priority:p0",
+    "color": "B45309",
+    "description": "立即止损"
+  },
+  {
+    "name": "priority:p1",
+    "color": "B45309",
+    "description": "本轮必须"
+  },
+  {
+    "name": "priority:p2",
+    "color": "B45309",
+    "description": "常规排期"
+  },
+  {
+    "name": "priority:p3",
+    "color": "B45309",
+    "description": "可延期"
+  },
+  {
+    "name": "area:platform",
+    "color": "6554C0",
+    "description": "基础设施与持续交付"
+  },
+  {
+    "name": "area:identity",
+    "color": "6554C0",
+    "description": "身份与权限"
+  },
+  {
+    "name": "area:assignment",
+    "color": "6554C0",
+    "description": "作业与答疑"
+  },
+  {
+    "name": "area:submission",
+    "color": "6554C0",
+    "description": "交稿与封存"
+  },
+  {
+    "name": "area:review",
+    "color": "6554C0",
+    "description": "互评与补派"
+  },
+  {
+    "name": "area:revision",
+    "color": "6554C0",
+    "description": "修订与验收"
+  },
+  {
+    "name": "area:notification",
+    "color": "6554C0",
+    "description": "通知"
+  },
+  {
+    "name": "area:quality",
+    "color": "6554C0",
+    "description": "测试与质量"
+  },
+  {
+    "name": "area:docs",
+    "color": "6554C0",
+    "description": "文档与过程"
+  },
+  {
+    "name": "flag:blocked",
+    "color": "B91C1C",
+    "description": "阻塞，注明解除条件"
+  },
+  {
+    "name": "flag:change",
+    "color": "B91C1C",
+    "description": "需走变更审批"
+  }
+]
