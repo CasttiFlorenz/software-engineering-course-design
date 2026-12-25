@@ -1,0 +1,25 @@
+@startuml
+skinparam monochrome true
+skinparam defaultFontName Microsoft YaHei
+skinparam shadowing false
+left to right direction
+
+actor "住户" as Resident
+
+rectangle "SafeHome 监控子系统" {
+  usecase "ACS-LCV\n通过本地电脑访问监控\n并查看摄像头画面" as LCV
+  usecase "ACS-DCV\n通过互联网访问监控\n并查看摄像头画面" as DCV
+  usecase "ACS-CTL\n调整摄像头方向和缩放" as CTL
+  usecase "ACS-REC\n选择性录制监控画面" as REC
+  usecase "ACS-PLY\n回放监控录像" as PLY
+  usecase "ACS-PWD\n设置摄像头访问密码" as PWD
+}
+
+Resident -- LCV
+Resident -- DCV
+Resident -- CTL
+Resident -- REC
+Resident -- PLY
+Resident -- PWD
+
+@enduml
