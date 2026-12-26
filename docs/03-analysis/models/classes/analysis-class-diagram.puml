@@ -8,7 +8,7 @@ skinparam ranksep 82
 hide circle
 
 title 研改 · 分析总类图
-caption CL-01 至 CL-04 · 覆盖 UC-01 至 UC-23
+caption CL-01 至 CL-04 · 覆盖 UC-01 至 UC-28
 
 !includesub class-cl-01.puml!course
 !includesub class-cl-02.puml!submission
