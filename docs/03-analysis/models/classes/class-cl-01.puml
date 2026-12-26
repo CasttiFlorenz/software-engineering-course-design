@@ -8,7 +8,7 @@ skinparam ranksep 82
 hide circle
 
 title CL-01 | 课程、作业与评价规则
-caption UC-01 至 UC-03 · 与 CL-03 共用作业、课程成员、评价维度
+caption UC-01 至 UC-03、UC-24 至 UC-28 · 与 CL-03 共用作业、课程成员、评价维度
 
 !startsub course
 package "课程与作业" #EAF2FF {
@@ -22,6 +22,8 @@ package "课程与作业" #EAF2FF {
     账号标识
     角色
     成员状态
+    --
+    停用本课资格()
   }
   class "作业" as Assignment {
     发布状态：草稿/已发布/互评中
@@ -51,17 +53,51 @@ package "课程与作业" #EAF2FF {
     维度说明
     排序号
   }
+  class "账号" as Account {
+    学号或工号
+    姓名
+    启用状态
+    首次改密标记
+    已验证邮箱 [0..1]
+    --
+    校验凭据()
+    重置临时密码()
+    修改密码()
+    确认邮箱()
+  }
+  class "会话" as Session {
+    受限标记
+    到期时间
+    撤销时间 [0..1]
+    --
+    核对可用操作()
+    撤销()
+  }
+  class "邮箱验证请求" as EmailChallenge {
+    目标地址
+    受理状态
+    到期时间
+    失败次数
+    消费时间 [0..1]
+    --
+    校验并消费()
+    失效()
+  }
 }
 
 Course "1" *-- "0..*" CourseMember : 成员
 Course "1" *-- "0..*" Assignment : 开设作业
 Assignment "1" *-- "0..*" RequirementVersion : 要求历史
 RequirementVersion "1" *-- "1..*" Criterion : 维度快照
+CourseMember "0..*" -- "1" Account : 关联账号
+Account "1" *-- "0..*" Session : 签发
+Account "1" *-- "0..*" EmailChallenge : 发起
 !endsub
 
 legend bottom
   作业校验管理权限，首发成功后设置当前要求；更正需核对当前版本、作业阶段与摘要。
   校验或保存失败时保留原状态和当前要求；本班学生只读取当前已发布的要求。
   成功更正追加要求版本；互评已引用的维度及说明保持固定。
+  同一账号在每门课中至多有一条成员关系。退课保留历史记录，不影响其他课程。
 endlegend
 @enduml
