@@ -2,6 +2,24 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+<a id="account-rules"></a>
+
+## M1 账号与课程成员 v1.0 → v1.1（待文档评审）
+
+**来源与状态**　[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 已有[审批评论](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142#issuecomment-8092002705)。本次修订关联 [#128](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/128)、[#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)、[#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135)、[#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。文档负责人为赵睿妍（ruiyan15），指定评审员为赵晨瑞（zcr324）。规约和追溯统一送审，每张模型图单独提交图源与 PNG。指定评审员批准、检查通过且全部相关文档 PR 合入 main 后，在变更单登记生效版本及已合入的 PR，再同步原任务验收条件，解除对应阻塞。
+
+**变更理由**　原有用例从已登录且拥有课程资格开始。首次使用、跨班复用账号、重置和换绑需要明确谁可以执行、凭据何时失效以及失败后保留什么数据。
+
+| 文档与版本 | 修订内容与影响 |
+| --- | --- |
+| [用户故事](01-research/user-stories.md)、[SRS](02-requirements/SRS.md)、[需求矩阵](02-requirements/requirements-traceability.md) v1.0 → v1.1 | 保留前 23 组编号。以变更申请为来源新增 US、FR、UC-24 至 28，补充用例图及 NFC-02 访问控制。 |
+| [分析规约](03-analysis/analysis-specification.md)、[分析矩阵](03-analysis/analysis-traceability.md) v1.0 → v1.1 | CL-01 与总类图区分账号和课程关系。SQ-10 至 12 说明成员维护、会话和邮箱确认，ST-05 列出会话权限与失效条件。 |
+| [概要设计](04-high-level-design/high-level-design.md#identity) v1.0 → v1.1 | 增加账号、会话和邮箱验证请求 3 张表，更新 ER 总图、账号分图、数据字典和迁移约束。说明验证码与补派提醒各自的受理和失败处理。 |
+| [OpenAPI](04-high-level-design/api/openapi.yaml) 0.1.0 → 0.2.0 | 新增[账号契约](04-high-level-design/api/identity.yaml)的 9 个路径、12 个操作，原有 41 个操作不变。 |
+| [详细设计](05-detailed-design/detailed-design.md#component-01)、[测试计划](05-detailed-design/test-plan.md#m1-identity) v1.0 → v1.1 | 更新第 1.4、1.5、1.17、1.22 节和 M1 验收范围。IT-01、IT-12、IT-13 补充行级错误、跨课隔离、旧会话、模拟邮件及并发测试。 |
+
+**核对范围**　文档检查覆盖[图件索引](figures.md)、源文件与 PNG、追溯关系、编号、链接及 OpenAPI 引用。统一契约按固定提交的同内容副本离线校验。数据库迁移、名单导入、认证授权、并发与邮件集成测试由实现任务执行，验收结论由客户视角成员独立记录。本次使用 AI 辅助起草文档、绘图和检查，人工评审与签字另行记录。
+
 ## 阶段评审单与开发评审记录
 
 按 GitHub Review 整理 01 至 04 阶段的审批、撤回与复审。新增开发评审单，区分作者自检、人工 Review 和合并后验收。Issue lifecycle 根据前置任务、阻塞标记和 PR 事件更新状态；首次合入 main 会同步仓库标签。线上事件和人工决定仍需逐项核验。

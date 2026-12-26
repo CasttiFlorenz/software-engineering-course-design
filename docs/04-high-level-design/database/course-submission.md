@@ -1,14 +1,15 @@
-# 研改 - 课程、作业、答疑与提交数据模型
+# 研改 - 账号、课程、作业、答疑与提交数据模型
 
 > 设计过程材料，随概要设计维护，不单独定稿。
 
-[Issue #104](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/104) - [SRS v1.0](../../02-requirements/SRS.md) - [CL-01](../../03-analysis/models/classes/class-cl-01.puml) - [CL-02](../../03-analysis/models/classes/class-cl-02.puml) - [PostgreSQL 17](../architecture/technology-stack.md)
+[Issue #104](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/104) - [SRS v1.1](../../02-requirements/SRS.md) - [CL-01](../../03-analysis/models/classes/class-cl-01.puml) - [CL-02](../../03-analysis/models/classes/class-cl-02.puml) - [PostgreSQL 17](../architecture/technology-stack.md)
 
 | 模块 | 调研 | 用例 | 验收示例 |
 | --- | --- | --- | --- |
 | [课程与作业要求](#requirements) | [R01](../../01-research/stories/sources/R01.md) | [UC-01](../../02-requirements/SRS.md#uc-01)、[UC-02](../../02-requirements/SRS.md#uc-02)、[UC-03](../../02-requirements/SRS.md#uc-03) | [追溯延期前的要求](#requirement-example) |
 | [交稿、封存与回执](#submissions) | [R02](../../01-research/stories/sources/R02.md) | [UC-04](../../02-requirements/SRS.md#uc-04)、[UC-05](../../02-requirements/SRS.md#uc-05)、[UC-06](../../02-requirements/SRS.md#uc-06) | [查当前稿、封存稿和回执](#receipt-example) |
 | [问题与答复](#qa) | [R03-1](../../01-research/stories/sources/R03-1.md)、[R03-2](../../01-research/stories/sources/R03-2.md) | [UC-07](../../02-requirements/SRS.md#uc-07)、[UC-08](../../02-requirements/SRS.md#uc-08)、[UC-09](../../02-requirements/SRS.md#uc-09) | [检查名单外学生的权限](#visibility-example) |
+| [账号与课程成员](#identity) | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) | [UC-24 至 UC-28](../../02-requirements/SRS.md#uc-24) | [核对首次改密、重置和换绑](../../05-detailed-design/test-plan.md#m1-identity) |
 
 **图例**　`PK` 主键，`FK` 外键，`UQ` 唯一约束，`UIX` 唯一索引。只有标注 `?` 的字段可空。连线旁标外键字段，复合外键用括号标出。两端数字表示关联条数，`*` 表示不限。
 
@@ -30,7 +31,7 @@
 | 表 | 字段与外键 | 约束 |
 | --- | --- | --- |
 | `courses` 课程 | `id`、`code text`、`name text` | `UNIQUE(code)`，每个编号对应一个教学班。 |
-| `course_members` 课程成员 | `id`、`course_id → courses`、`account_id`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。账号来自认证系统，角色为 `student`、`teacher` 或 `ta`。退课时停用成员，保留历史引用。 |
+| `course_members` 课程成员 | `id`、`course_id → courses`、`account_id → accounts`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。账号见[账号数据字典](#identity)，角色为 `student`、`teacher` 或 `ta`。退课时停用成员，保留历史引用。 |
 | `assignments` 作业 | `id`、`course_id → courses`、`allow_replacement boolean`、`draft_content jsonb?`、`current_requirement_version_id?` | 草稿与当前要求恰有一项非空。复合外键 `(id, current_requirement_version_id) → assignment_requirement_versions(assignment_id, id)`。 |
 | `assignment_requirement_versions` 作业要求版本 | `id`、`assignment_id → assignments`、`version_no`、`title text`、`description text`、`deadline timestamptz`、`timezone text`、`max_size_bytes bigint`、`summary text?`、`published_by_member_id → course_members`、`published_at timestamptz` | `UNIQUE(assignment_id, version_no)`、`UNIQUE(assignment_id, id)`、`CHECK (max_size_bytes > 0)`。标题、说明和更正摘要不得为空白，首版可无摘要。 |
 | `requirement_formats` 允许格式 | `requirement_version_id → assignment_requirement_versions`、`extension text` | 主键 `(requirement_version_id, extension)`。扩展名去掉前导点并转为小写。 |
@@ -203,3 +204,13 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | 答疑 | 有当前答复时问题为 `answered`，否则为 `pending`。`publishedAt` 和 `updatedAt` 分别取首版和当前版答复的发布时间。 |
 
 </details>
+
+<a id="identity"></a>
+
+## 5. 账号、会话与邮箱验证
+
+![账号与课程成员的关系](er-identity.png)
+
+[可编辑 ER 图](er-identity.drawio) · [账号接口](../api/identity.yaml) · [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)
+
+同一登录名可对应多门课程的成员关系。角色及有效状态按课程分别保存，移除成员只停用本课关系。账号的登录凭据、会话和邮箱验证请求通过账号主键关联。详见[概要设计 §3.8 的字段、约束与迁移规则](../high-level-design.md#identity)。

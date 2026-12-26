@@ -1,9 +1,10 @@
 openapi: 3.0.3
 info:
   title: 研改统一 API 契约
-  version: 0.1.0
+  version: 0.2.0
   description: |-
-    覆盖 UC-01 至 UC-23，关联 #107。OD-04 引用 PR #110 固定提交 d609213fd3432a0452a899e649b2d2b2c8de23fe，原契约不作修改。
+    覆盖 UC-01 至 UC-28，关联 #107、#142。OD-04 引用 PR #110 固定提交 d609213fd3432a0452a899e649b2d2b2c8de23fe，原契约不作修改。
+    UC-24 至 UC-28 由 identity.yaml 定义。除登录外均需服务端会话，受限会话只可查会话、改密或退出。
     UC-10 至 UC-23 由 review-revision.yaml 定义。解析总入口需要联网读取 OD-04；本地互评文件可独立解析。
     认证、错误体、状态码、UTC、int64 ID、multipart 上传沿用 OD-04；共享约定及待评审规则见互评文件。
     OD-04 源示例中 V2 与要求9001/维度7001的对应关系待其负责人核对，本模块示例使用9002/7002。
@@ -24,7 +25,18 @@ tags:
   description: UC-18、UC-19、NFC-03、NFC-06
 - name: 修订与对照
   description: UC-20 至 UC-23
+- name: 账号与课程成员
+  description: UC-24 至 UC-28
 paths:
+  /api/session: {$ref: './identity.yaml#/paths/~1api~1session'}
+  /api/me: {$ref: './identity.yaml#/paths/~1api~1me'}
+  /api/me/password: {$ref: './identity.yaml#/paths/~1api~1me~1password'}
+  /api/me/email-verifications: {$ref: './identity.yaml#/paths/~1api~1me~1email-verifications'}
+  /api/me/email-verifications/{verificationId}/confirm: {$ref: './identity.yaml#/paths/~1api~1me~1email-verifications~1{verificationId}~1confirm'}
+  /api/courses/{courseId}/members: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members'}
+  /api/courses/{courseId}/members/import: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1import'}
+  /api/courses/{courseId}/members/{memberId}: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1{memberId}'}
+  /api/courses/{courseId}/members/{memberId}/temporary-password: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1{memberId}~1temporary-password'}
   /api/courses/{courseId}/assignments: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1courses~1{courseId}~1assignments'}
   /api/assignments/{assignmentId}: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}'}
   /api/assignments/{assignmentId}/publish: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1publish'}

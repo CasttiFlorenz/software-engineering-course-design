@@ -1,10 +1,10 @@
 # 研改 - 用户故事清单
 
-**版本** v1.0 | **状态** 定稿 | [变更记录](../CHANGELOG.md)
+**版本** v1.1 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
 
-共 23 条用户故事。R 编号标明调研来源，US 编号用于开发和验收。
+共 28 条用户故事。前 23 条保留原调研编号，US-24 至 US-28 来自 M1 需求变更 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，不新增访谈记录。
 
-| 故事 | 使用者 | 调研来源 |
+| 故事 | 使用者 | 来源 |
 | --- | --- | --- |
 | [US-01 发布作业](#us-01) | 教师 | [R01](stories/sources/R01.md) |
 | [US-02 修订已发布作业要求](#us-02) | 教师 | [R01](stories/sources/R01.md) |
@@ -29,6 +29,11 @@
 | [US-21 提交修订稿](#us-21) | 作者 | [R09](stories/sources/R09.md)、[R10](stories/sources/R10.md) |
 | [US-22 按评语验收修订](#us-22) | 教师 | [R10](stories/sources/R10.md) |
 | [US-23 查看作品版本差异](#us-23) | 获授权助教 | [R10](stories/sources/R10.md) |
+| [US-24 维护课程成员](#us-24) | 教师 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
+| [US-25 登录与退出](#us-25) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
+| [US-26 重置临时密码](#us-26) | 教师 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
+| [US-27 修改本人密码](#us-27) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
+| [US-28 绑定或更换邮箱](#us-28) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
 
 <a id="us-01"></a>
 
@@ -305,3 +310,63 @@
 - **Then** 并排展示两版并标出修改和删除，切换版本时同步更新。
 
 来源：[R10](stories/sources/R10.md)
+
+<a id="us-24"></a>
+
+## US-24 维护课程成员
+
+作为教师，我希望把新生加入课程并能单独移除退课学生，以便用同一份名单管理访问资格。
+
+- **Given** 我负责本课程，名单中有新生、已在其他班上课的学生和重复行。
+- **When** 我逐个录入学生或上传 CSV，再移除一名退课学生。
+- **Then** 每个学号在本班只有一条关系。错误行有行号和原因。已有账号沿用原凭据，退课只停用本班关系。
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135)。
+
+<a id="us-25"></a>
+
+## US-25 登录与退出
+
+作为课程成员，我希望在共用电脑上用学号或工号登录，并能安全退出，以免下一人看到我的作业。
+
+- **Given** 我持有有效凭据，首次登录时仍在使用临时密码。
+- **When** 我登录、刷新，随后退出并换人登录。
+- **Then** 首次会话仅可查询会话、改密或退出。退出后原会话失效，下一位用户无法读取我的缓存。
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)。
+
+<a id="us-26"></a>
+
+## US-26 重置临时密码
+
+作为教师，我希望为本课尚未验证邮箱的学生重置临时密码，以便本人重新取得访问资格。
+
+- **Given** 学生在本课有效且未绑定已验证邮箱。
+- **When** 我核实目标成员后发起重置。
+- **Then** 新临时密码仅展示一次，原密码和旧会话失效。跨班或已绑定邮箱时重置被拒绝。
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135)。
+
+<a id="us-27"></a>
+
+## US-27 修改本人密码
+
+作为课程成员，我希望在首次登录时换掉临时密码，也能在个人中心主动改密，以便自己掌握账号的使用权。
+
+- **Given** 我已登录并持有当前密码。
+- **When** 我提交当前密码与新密码。
+- **Then** 成功后旧密码及所有旧会话失效。验证失败时保持原状态，首次会话不能越过改密限制。
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)、[#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。
+
+<a id="us-28"></a>
+
+## US-28 绑定或更换邮箱
+
+作为课程成员，我希望只有在我能收取目标邮箱的验证码时才更换绑定，以免输错地址后丢失原邮箱。
+
+- **Given** 我已正常登录，可以验证当前密码。
+- **When** 我向新地址申请验证码并提交收到的验证码。
+- **Then** 确认成功后显示已验证的新地址。投递失败、错误、过期或重复使用时原绑定不变。
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。

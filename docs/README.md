@@ -13,23 +13,25 @@
 
 ## 正式文档
 
+[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的账号规则已获[审批](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142#issuecomment-8092002705)。下表 v1.1 为待评审稿，合入前仍以 v1.0 为基线。见[变更范围](CHANGELOG.md#account-rules)。
+
 | 文档 | 当前版本 | 状态 |
 | --- | --- | --- |
-| [用户故事清单](01-research/user-stories.md) | v1.0 | 定稿 |
-| [软件需求规格说明书（SRS）](02-requirements/SRS.md) | v1.0 | 定稿 |
-| [需求追溯矩阵](02-requirements/requirements-traceability.md) | v1.0 | 定稿 |
-| [需求分析规约](03-analysis/analysis-specification.md) | v1.0 | 定稿 |
-| [分析模型追溯矩阵](03-analysis/analysis-traceability.md) | v1.0 | 定稿 |
-| [概要设计规约](04-high-level-design/high-level-design.md) | v1.0 | 定稿 |
+| [用户故事清单](01-research/user-stories.md) | v1.1 | 待文档评审 |
+| [软件需求规格说明书（SRS）](02-requirements/SRS.md) | v1.1 | 待文档评审 |
+| [需求追溯矩阵](02-requirements/requirements-traceability.md) | v1.1 | 待文档评审 |
+| [需求分析规约](03-analysis/analysis-specification.md) | v1.1 | 待文档评审 |
+| [分析模型追溯矩阵](03-analysis/analysis-traceability.md) | v1.1 | 待文档评审 |
+| [概要设计规约](04-high-level-design/high-level-design.md) | v1.1 | 待文档评审 |
 | [架构决策记录（ADR）](04-high-level-design/architecture-decisions.md) | v1.0 | 定稿 |
-| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.0 | 文本定稿，待签字 |
-| [测试计划](05-detailed-design/test-plan.md) | v1.0 | 文本定稿，待执行 |
+| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.1 | 待文档评审，待课程签字 |
+| [测试计划](05-detailed-design/test-plan.md) | v1.1 | 待文档评审，待执行 |
 
 定稿标识对应本文档的内容基线，不代表软件发布或未决事项已获批准。图源和 PNG 随引用规约管理。需求与设计不同步时先登记差异，不自行改变业务规则。
 
 ## 过程材料与图件
 
-[图件索引 - 52 组 PNG 与可编辑源文件](figures.md)
+[图件索引 - 65 组 PNG 与可编辑源文件](figures.md)
 
 | 模块 | 说明与附件 |
 | --- | --- |
@@ -40,7 +42,7 @@
 | 数据库 | [课程、作业与提交](04-high-level-design/database/course-submission.md) / [互评与修订](04-high-level-design/database/review-revision.md) / [ER 图件](04-high-level-design/database/) |
 | 构件活动 | [交稿、互评发布和补派裁决](figures.md#构件活动图) |
 | 部署 | [部署图与源文件](05-detailed-design/deployment/) |
-| 接口 | [OpenAPI 契约](04-high-level-design/api/openapi.yaml) |
+| 接口 | [OpenAPI 0.2.0](04-high-level-design/api/openapi.yaml) / [账号与课程成员](04-high-level-design/api/identity.yaml) |
 
 ## 开发与交付
 

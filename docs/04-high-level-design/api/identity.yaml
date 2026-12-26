@@ -1,0 +1,931 @@
+openapi: 3.0.3
+info:
+  title: 研改账号与课程成员
+  version: 0.2.0
+  description: '关联 #142。时间为 UTC。写操作校验来源。受限会话只允许 getSession、changePassword、logout。凭据与验证码禁止写入日志、重放记录或导出。'
+servers:
+- url: /
+security:
+- cookieAuth: []
+tags:
+- name: 账号与课程成员
+  description: UC-24 至 UC-28
+paths:
+  /api/session:
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 登录
+      operationId: login
+      description: UC-25。核验启用账号，轮换凭证。临时密码仅返回受限会话。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+            Set-Cookie:
+              description: 轮换 SESSION，退出时清除。
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentSession'
+              examples:
+                firstLogin:
+                  summary: 首次认证后只能查询会话、改密或退出
+                  value:
+                    mustChangePassword: true
+                    expiresAt: '2026-12-27T00:00:00Z'
+                ordinary:
+                  summary: 已改密的虚构学生
+                  value:
+                    mustChangePassword: false
+                    expiresAt: '2026-12-27T00:00:00Z'
+                    accountId: 101
+                    name: 测试学生甲
+                    login: '000101'
+                    courses:
+                    - courseId: 12
+                      courseName: 测试班
+                      role: student
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    get:
+      tags:
+      - 账号与课程成员
+      summary: 查询当前会话
+      operationId: getSession
+      description: UC-25。刷新时重新核验。受限时仅返回改密标记与到期时间。
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentSession'
+              examples:
+                firstLogin:
+                  summary: 首次认证后只能查询会话、改密或退出
+                  value:
+                    mustChangePassword: true
+                    expiresAt: '2026-12-27T00:00:00Z'
+                ordinary:
+                  summary: 已改密的虚构学生
+                  value:
+                    mustChangePassword: false
+                    expiresAt: '2026-12-27T00:00:00Z'
+                    accountId: 101
+                    name: 测试学生甲
+                    login: '000101'
+                    courses:
+                    - courseId: 12
+                      courseName: 测试班
+                      role: student
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags:
+      - 账号与课程成员
+      summary: 退出
+      operationId: logout
+      description: UC-25。撤销当前服务端会话并清除 Cookie，重复退出仍返回 204。客户端清空个人数据。
+      responses:
+        '204':
+          description: 操作成功，无响应体。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+            Set-Cookie:
+              description: 轮换 SESSION，退出时清除。
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/me:
+    get:
+      tags:
+      - 账号与课程成员
+      summary: 查看个人中心
+      operationId: getProfile
+      description: UC-27。限普通会话。身份和课程角色只读，只显示已验证邮箱。
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/me/password:
+    put:
+      tags:
+      - 账号与课程成员
+      summary: 修改本人密码
+      operationId: changePassword
+      description: UC-27。复核当前密码，首登也可操作。成功后撤销全部旧会话，签发普通会话。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+            Set-Cookie:
+              description: 轮换 SESSION，退出时清除。
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Rejected'
+  /api/me/email-verifications:
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 发送验证码
+      operationId: requestEmailVerification
+      description: UC-28。验证当前密码并限频。新请求取代旧请求，发送失败保留原邮箱。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: 邮件服务已受理，当前邮箱尚未变更。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailPending'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Throttled'
+        '503':
+          $ref: '#/components/responses/MailUnavailable'
+  /api/me/email-verifications/{verificationId}/confirm:
+    parameters:
+    - $ref: '#/components/parameters/verificationId'
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 确认绑定或换绑
+      operationId: confirmEmailVerification
+      description: UC-28。仅接受本人最新已受理、目标一致且未到期的请求。错码计次，消费与更新原子提交。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfirm'
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Throttled'
+  /api/courses/{courseId}/members:
+    parameters:
+    - $ref: '#/components/parameters/courseId'
+    get:
+      tags:
+      - 账号与课程成员
+      summary: 查看课程成员
+      operationId: listCourseMembers
+      description: UC-24。本课教师查看有效名单，无密码或邮箱明文。
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Members'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 录入一名学生
+      operationId: addCourseMember
+      description: UC-24。仅本课教师。按学号复用身份，只有创建新账号时返回独立临时密码。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/courses/{courseId}/members/import:
+    parameters:
+    - $ref: '#/components/parameters/courseId'
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 导入学生名单
+      operationId: importCourseMembers
+      description: UC-24。仅本课教师。有效行独立生效，缺项、重复或身份冲突按行反馈。重复导入不重发密码。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: UTF-8 CSV，表头 login,name。
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/courses/{courseId}/members/{memberId}:
+    parameters:
+    - $ref: '#/components/parameters/courseId'
+    - $ref: '#/components/parameters/memberId'
+    delete:
+      tags:
+      - 账号与课程成员
+      summary: 移除课程成员
+      operationId: removeCourseMember
+      description: UC-24。仅本课教师。停用本课学生关系，保留其他课程、账号和交稿历史。
+      responses:
+        '204':
+          description: 操作成功，无响应体。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/courses/{courseId}/members/{memberId}/temporary-password:
+    parameters:
+    - $ref: '#/components/parameters/courseId'
+    - $ref: '#/components/parameters/memberId'
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 重置临时密码
+      operationId: resetTemporaryPassword
+      description: UC-26。仅本课教师。锁内复核有效学生和未绑邮箱，撤销旧会话及待确认的邮箱验证请求并要求再次改密。新密码仅返回一次。
+      responses:
+        '200':
+          description: 操作成功。
+          headers:
+            Cache-Control:
+              description: 包含身份或凭据的响应禁止缓存。
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPassword'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      name: SESSION
+      in: cookie
+      description: 服务端会话。Cookie 使用 HttpOnly、Secure、SameSite，退出时清除。
+  parameters:
+    courseId:
+      in: path
+      name: courseId
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    memberId:
+      in: path
+      name: memberId
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    verificationId:
+      in: path
+      name: verificationId
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+  responses:
+    InvalidInput:
+      description: 字段、CSV 表头或格式有误，拒绝写入。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: 认证失败或会话失效。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 受限会话、权限不足、当前密码错误或来源不合法。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在或不属于当前范围。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 身份冲突、已绑定邮箱或验证请求不再可用。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Rejected:
+      description: 密码不符合规则，或验证码与请求不匹配。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Throttled:
+      description: 发送过频或尝试次数已耗尽，按提示稍后重试。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MailUnavailable:
+      description: 邮件发送未获受理，本次请求无效，原地址不变。
+      headers:
+        Cache-Control:
+          description: 包含身份或凭据的响应禁止缓存。
+          schema:
+            type: string
+            enum:
+            - no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Login:
+      type: object
+      additionalProperties: false
+      required:
+      - login
+      - password
+      properties:
+        login:
+          type: string
+          minLength: 1
+          description: 学号或工号，按文本比较，保留前导零。
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+        newPassword:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+    CourseRole:
+      type: object
+      additionalProperties: false
+      required:
+      - courseId
+      - courseName
+      - role
+      properties:
+        courseId:
+          type: integer
+          format: int64
+          minimum: 1
+        courseName:
+          type: string
+          minLength: 1
+        role:
+          type: string
+          enum:
+          - student
+          - teacher
+          - ta
+    RestrictedSession:
+      type: object
+      additionalProperties: false
+      required:
+      - mustChangePassword
+      - expiresAt
+      properties:
+        mustChangePassword:
+          type: boolean
+          enum:
+          - true
+        expiresAt:
+          type: string
+          format: date-time
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - mustChangePassword
+      - expiresAt
+      - accountId
+      - name
+      - login
+      - courses
+      properties:
+        mustChangePassword:
+          type: boolean
+          enum:
+          - false
+        expiresAt:
+          type: string
+          format: date-time
+        accountId:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+        login:
+          type: string
+          minLength: 1
+          description: 学号或工号，按文本比较，保留前导零。
+        courses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseRole'
+    CurrentSession:
+      oneOf:
+      - $ref: '#/components/schemas/RestrictedSession'
+      - $ref: '#/components/schemas/Session'
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+      - accountId
+      - login
+      - name
+      - courses
+      - email
+      properties:
+        accountId:
+          type: integer
+          format: int64
+          minimum: 1
+        login:
+          type: string
+          minLength: 1
+          description: 学号或工号，按文本比较，保留前导零。
+        name:
+          type: string
+          minLength: 1
+        courses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseRole'
+        email:
+          type: string
+          minLength: 1
+          format: email
+          nullable: true
+          description: 已验证地址，未绑定时为空。
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - currentPassword
+      - targetEmail
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+        targetEmail:
+          type: string
+          minLength: 1
+          format: email
+    EmailPending:
+      type: object
+      additionalProperties: false
+      required:
+      - verificationId
+      - expiresAt
+      properties:
+        verificationId:
+          type: integer
+          format: int64
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+    EmailConfirm:
+      type: object
+      additionalProperties: false
+      required:
+      - targetEmail
+      - code
+      properties:
+        targetEmail:
+          type: string
+          minLength: 1
+          format: email
+        code:
+          type: string
+          minLength: 1
+          writeOnly: true
+          description: 保留前导零。
+    StudentInput:
+      type: object
+      additionalProperties: false
+      required:
+      - login
+      - name
+      properties:
+        login:
+          type: string
+          minLength: 1
+          description: 学号或工号，按文本比较，保留前导零。
+        name:
+          type: string
+          minLength: 1
+    Member:
+      type: object
+      additionalProperties: false
+      required:
+      - memberId
+      - login
+      - name
+      - role
+      - canResetPassword
+      properties:
+        memberId:
+          type: integer
+          format: int64
+          minimum: 1
+        login:
+          type: string
+          minLength: 1
+          description: 学号或工号，按文本比较，保留前导零。
+        name:
+          type: string
+          minLength: 1
+        role:
+          type: string
+          enum:
+          - student
+          - teacher
+          - ta
+        canResetPassword:
+          type: boolean
+          description: 仅供界面提示，执行时复核。
+    Members:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    TemporaryPassword:
+      type: object
+      additionalProperties: false
+      required:
+      - temporaryPassword
+      properties:
+        temporaryPassword:
+          type: string
+          minLength: 1
+          readOnly: true
+          description: 只向有权教师返回一次，响应禁止缓存或重放。
+    Enrollment:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - outcome
+        - memberId
+        - temporaryPassword
+        properties:
+          outcome:
+            type: string
+            enum:
+            - created
+          memberId:
+            type: integer
+            format: int64
+            minimum: 1
+          temporaryPassword:
+            type: string
+            minLength: 1
+            readOnly: true
+            description: 只向有权教师返回一次，响应禁止缓存或重放。
+      - type: object
+        additionalProperties: false
+        required:
+        - outcome
+        - memberId
+        properties:
+          outcome:
+            type: string
+            enum:
+            - linked
+            - existing
+          memberId:
+            type: integer
+            format: int64
+            minimum: 1
+      description: created 为新账号，linked 为复用账号并加入本课程，existing 表示本课程已有该成员。
+    ImportReport:
+      type: object
+      additionalProperties: false
+      required:
+      - rows
+      properties:
+        rows:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+              - rowNo
+              - result
+              properties:
+                rowNo:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                result:
+                  $ref: '#/components/schemas/Enrollment'
+            - type: object
+              additionalProperties: false
+              required:
+              - rowNo
+              - reason
+              properties:
+                rowNo:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                reason:
+                  type: string
+                  enum:
+                  - MISSING_FIELD
+                  - DUPLICATE_ROW
+                  - IDENTITY_CONFLICT
+                  - INVALID_ROW
+          description: 按原始行号返回结果，表头为第 1 行。失败行不含凭据。
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        details:
+          type: object
+          additionalProperties: true
+          description: 只返回脱敏的字段或行号信息。

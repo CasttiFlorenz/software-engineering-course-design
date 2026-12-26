@@ -1,6 +1,6 @@
 # 研改 - 详细设计规约与迭代计划
 
-**版本** v1.0 | **状态** 文本定稿，待课程评审签字
+**版本** v1.1 | **状态** 待文档评审，待课程签字 | [变更记录](../CHANGELOG.md#account-rules)
 
 本规约分为构件设计、部署设计、迭代计划与验收标准三章。
 
@@ -8,7 +8,7 @@
 
 ## 1. 构件设计
 
-研改采用模块化单体架构。浏览器通过 HTTP 访问应用，应用内部通过 Go 接口协作。第 1.22 节列出已定义的 41 个 HTTP 操作。各构件的内部方法、参数和返回值用于指导实现，不直接作为对外响应格式。
+研改采用模块化单体架构。浏览器通过 HTTP 访问应用，应用内部通过 Go 接口协作。第 1.22 节列出本版契约的 53 个 HTTP 操作。各构件的内部方法、参数和返回值用于指导实现，不直接作为对外响应格式。
 
 ### 1.1 构件职责与接口边界
 
@@ -35,9 +35,9 @@
 
 ### 1.2 事务与运行约束
 
-身份来自会话，调用者不能通过请求体指定自己是教师。写请求检查来源、课程成员资格、作业授权及目标资源归属。向学生返回白名单字段，隐藏真实身份、原始文件名、存储键和审计数据。上传前提醒用户去除文件内容中的署名。
+身份来自会话，调用者不能通过请求体指定自己是教师。写请求检查来源。涉及课程资源时再检查课程成员资格、作业授权及目标资源归属。向学生返回白名单字段，隐藏真实身份、原始文件名、存储键和审计数据。上传前提醒用户去除文件内容中的署名。
 
-写入采用 UTC 服务端时间。先鉴权再读取幂等结果，按调用者、方法、资源和请求键隔离，保存请求摘要及成功响应。同键同参重放首次结果，同键异参拒绝。幂等记录与业务写入同事务提交，不能只保存在内存中。对于契约尚未定义的请求键或错误码，先更新契约再对外提供。
+写入采用 UTC 服务端时间。凭据、会话令牌、验证码及一次性展示结果不进入通用重放记录。对契约明确支持幂等键的业务操作，先鉴权再读取幂等结果，按调用者、方法、资源和请求键隔离，保存请求摘要及成功响应。同键同参重放首次结果，同键异参拒绝。幂等记录与业务写入同事务提交，不能只保存在内存中。对于契约尚未定义的请求键或错误码，先更新契约再对外提供。
 
 **落库前核对**　概要图把有效任务画在席位上，领域字典使用 review_slot_results 表。建议物理实现采用后者，由 slot_id 主键保证唯一，按 feedback_id 追溯任务。禁止同时维护两个可写的有效结果来源。迁移前 核对并统一总图、字典及契约，保留评审决定。
 
@@ -47,8 +47,8 @@
 
 | 公共构件 | 输入与结果 | 调用次序和失败处理 |
 | --- | --- | --- |
-| 浏览器内的工作台 | `Load(courseID, resourceID) → ViewState` | 先恢复会话，再加载课程与资源。学生工作台区分本人作品和受派任务，教师工作台显示全班汇总，助教按当前作业授权显示操作。切换资源撤销旧请求，丢弃迟到的响应。写入期间禁用重复点击，只有拿到服务端确认才刷新列表。 |
-| API 入口 | `Handle(Request) → Response` | 生成请求号，限制报文大小，解析会话，按资源反查课程，再调用权限策略。参数错误定位到字段，冲突返回可刷新提示。失败响应不得包含栈、文件键、原始账号或其他成员的存在性。 |
+| 浏览器内的工作台 | `Load(courseID, resourceID) → ViewState` | 先恢复会话。受限会话只提供改密和退出入口，普通会话再加载课程与资源。学生工作台区分本人作品和受派任务，教师工作台显示全班汇总，助教按当前作业授权显示操作。切换资源撤销旧请求，丢弃迟到的响应。写入期间禁用重复点击，只有拿到服务端确认才刷新列表。 |
+| API 入口 | `Handle(Request) → Response` | 生成请求号，限制报文大小，登录以外的入口解析会话并检查受限标记。涉及课程资源的操作反查课程，再调用权限策略。参数错误定位到字段，冲突返回可刷新提示。失败响应不得包含栈、文件键、原始账号或其他成员的存在性。 |
 | 数据访问与事务 | `WithinTx(ctx, fn(Tx) error) error` | 调用方开启事务，各存储接口共享同一 Tx。按作业、轮次、席位、任务顺序锁定涉及的行，同类按 ID 升序。回调失败回滚；提交结果未知时按业务键复查。事务中不调用外部邮件或等待上传。 |
 | 定时任务 | `RunDue(now Instant, limit int) → ScanResult` | 服务启动及每次触发时按到期时间和主键分页查询。封存、发布反馈、领取邮件分别在短事务中复查状态。单项失败保留可处理状态，记录请求号，继续下一项；下次从数据库重新选取到期项。 |
 | 私有文件卷与投递适配器 | `Open(key) → ReadCloser`，`Send(key, msg) → providerID` | 文件键仅由后端解析，下载前执行当前权限判断。发信密钥仅注入 Go 进程，连接超时与业务请求分开处理。投递失败不能反向撤销已生效的任务。 |
@@ -71,45 +71,40 @@
 | 输入（in） | login:string、password:string、课程 ID、成员名单或邮箱验证请求 |
 | 输出（out） | 会话标识、到期时间、首次改密标记；导入返回逐行结果 |
 | 操作与协作顺序 | ImportMembers → Login → ChangePassword → Resolve；Logout 撤销会话 |
-| 核心数据 | Account{login string, mustChange bool, active bool}；Session{accountID ID, expiresAt Instant, revokedAt Instant?} |
+| 核心数据 | Account{login string, mustChange bool, active bool}；Session{accountID ID, restricted bool, expiresAt Instant, revokedAt Instant?} |
 | 内部操作 | `Login(login, password) → SessionView` |
 | 处理活动 | 验证凭据和启用状态，轮换会话，按首次标记决定可用操作。退出时撤销当前会话。 |
 | 边界验证 | 同时打开两个页面，改密后用旧页面提交，必须被拒绝。 |
 
 #### 1.4.1 账号生命周期与成员维护
 
-教师录入、临时密码、首次改密及邮箱绑定共用认证服务。下表为待评审的内部契约，批准后同步 SRS、数据字典、ER 图和 OpenAPI，不能将其计作现有 41 项接口。
+[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 对应 [UC-24 至 UC-28](../02-requirements/SRS.md#uc-24)。[数据字典](../04-high-level-design/high-level-design.md#identity)定义持久化字段，[接口契约](../04-high-level-design/api/identity.yaml)约束请求与响应。正式初始化只创建课程与教师，不开放自助注册或自选角色。按 [#128](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/128) 另设测试导入命令，准备教师 T、助教 H 和 J、本班学生 A 至 E、外班学生 X 共九个虚构账号和两份作业。重复导入不覆盖凭据和权限。
 
-| 操作与负责方 | 输入、结果和存储 | 执行步骤与异常 |
+| 操作与负责方 | 输入与结果 | 执行步骤与异常 |
 | --- | --- | --- |
-| 教师录入或导入成员 | `ImportMembers(courseID, rows []MemberRow) → ImportReport`。行含行号、学号和姓名，学号按字符串保留前导零。账号登录名唯一，课程和账号联合唯一 | 复核本课程教师权限，逐行校验空值和重复项，预检失败返回行号与原因。通过后在事务内复查登录名。新账号生成独立临时密码，只保存哈希并设置 `mustChange=true`。已有账号只关联课程，身份信息冲突交教师核实。临时密码仅首次显示，不进入导出、日志或重放缓存。 |
-| 首次登录与改密 | `ChangePassword(current, next) → SessionView`。会话包含账号、到期时间、撤销时间及受限标记 | 首次认证只允许查看会话、改密及退出，直接请求其他 API 也拒绝。锁定账号，校验当前凭据，更新哈希并清除首次标记，撤销旧会话后签发新会话。事务失败仍限于首次改密。 |
-| 教师重置或移除成员 | `ResetTemporary(memberID) → OneTimeSecret`，`RemoveMember(courseID, memberID) → Result` | 重置前在锁内复核教师范围及目标学生的邮箱绑定状态，已绑定则拒绝。成功后撤销旧会话并要求重新改密。移除只停用本课程关系，保留历史提交及其他课程权限。 |
-| 个人中心改密与换绑 | `StartBinding(address, current) → ChallengeID`，`ConfirmBinding(id, code) → VerifiedAddress`。保存账号、目标地址、验证码摘要、到期时间、失败次数和消费时间 | 改密复用 ChangePassword。换绑先验证原密码并限制发送频率，失效旧挑战，通过 Resend 向新地址发送验证码。仅在发送已受理、账号与目标一致、未过期且未消费时允许验证。锁定记录后一次性消费并修改地址。失败计次，达到配置上限后失效；过期、超限和投递失败都保留旧地址。 |
+| 教师录入或导入学生 | `ImportMembers(courseID, rows []MemberRow) → ImportReport`。单个录入复用同一校验。CSV 为 UTF-8，表头 `login,name`，首条数据从第 2 行开始。 | 核对本课教师资格。学号按文本保留前导零。文件格式或表头错误时整批拒绝。缺项、文件内重复行、同号姓名冲突按行号返回原因，其他有效行独立提交。 |
+| 创建或复用身份 | `Enroll(courseID, login, name) → Enrollment`。结果区分新建账号、关联本课、已有成员。 | 按登录名唯一、课程与账号联合唯一写入，竞争时重查。新生取得独立临时密码，保存哈希并设置 `must_change`。已有账号仅补课程关系。重入本班复用已停用的学生关系，角色冲突交教师核对，不覆盖密码、邮箱和其他授权。 |
+| 首次或主动改密 | `ChangePassword(current, next) → SessionView`。接受受限或普通会话。 | 锁定账号后复核会话及当前密码，拒绝沿用原密码。一次事务内更新哈希、清除首次标记、撤销全部旧会话并签发普通会话。失败回滚并保留原限制。 |
+| 教师重置 | `ResetTemporary(courseID, memberID) → OneTimeSecret` | 锁定账号与成员并复核操作者为本课有效教师、目标为本课有效学生且未绑定邮箱。任一条件不符即拒绝。成功后更换密码哈希，恢复首次标记，撤销全部旧会话和未完成的邮箱验证请求。 |
+| 教师移除 | `RemoveMember(courseID, memberID) → Result` | 仅停用目标学生的本课关系。下次请求重新检查资格，保留账号、其他课程和历史提交。 |
+| 成员个人中心 | `Profile() → ProfileView`、`StartBinding(address, current) → ChallengeID`、`ConfirmBinding(id, address, code) → ProfileView` | 普通会话可查看本人资料。姓名、学号或工号、课程和角色只读，拒绝额外写入字段。改密复用 ChangePassword，绑定及更换邮箱按[第 1.17 节](#identity-mail)执行。 |
 
-验证码有效期、发送间隔和尝试上限从服务端配置读取，必须为正值。测试注入固定时钟并覆盖等于到期时间的情况。验证码不进入补派邮件待办，不在失败后自动改绑。
+**一次性展示**　新建账号及重置成功后，只有获权教师能在本次响应看到独立临时密码，私下交给本人。名单查询、重复导入和刷新不再返回。导入结果只对成功创建的行附带临时密码。凭据、令牌和验证码不进入日志、重放记录、导出、浏览器持久存储和验收材料，账号响应禁止缓存。
 
 #### 1.4.2 会话与请求处理
 
 后端 `internal/identity` | 前端 `web/src/features/session`
 
-**接口**　拟增会话接口，见下表。
+**服务端处理**　`Login` 核实启用状态及凭据，登录时轮换随机标识。`Resolve` 按令牌摘要恢复会话，检查账号启用、未撤销和 `now < expires_at`。`restricted` 或 `must_change` 为真时，服务端只允许查询会话、修改本人密码和退出。所有作业、成员管理、个人资料及邮箱入口均先经过此检查。`Logout` 撤销当前服务端会话。写操作验证 Origin。SESSION 使用 HttpOnly、Secure 和 SameSite=Lax，服务端仅保存令牌摘要。
 
-**账号来源。** 正式初始化只创建课程与教师，不开放自助注册。教师录入学生或导入 CSV，测试环境可单独导入虚构成员。新增 accounts(id, login, password_hash, email, active) 与 sessions(token_hash, account_id, expires_at, revoked_at)。login 与 token_hash 分别唯一，course_members.account_id 引用 accounts.id。账号只表示登录身份，角色从目标课程读取。
-
-**内部接口。** Login(ctx, login, password) 校验可用账号并签发新会话。Resolve(ctx, cookie) 只返回账号 ID 和会话有效期。Logout(ctx, cookie) 撤销当前会话。数据库只存令牌摘要。退出后清空页面缓存，后退或刷新不得显示上个用户的作业和评语。
-
-现有业务契约声明 SESSION Cookie，未定义登录入口。以下三个接口为拟增契约。
-
-| 拟增入口 | 成功行为 | 失败行为 |
+| 入口 | 成功行为 | 失败行为 |
 | --- | --- | --- |
-| POST /api/session | 校验账号，轮换随机会话标识，写 HttpOnly、SameSite=Lax 的 SESSION Cookie，返回当前用户。 | 认证失败统一返回 401，不区分账号是否存在。 |
-| GET /api/session | 返回当前用户可选课程及角色，供路由初始化。 | 会话过期返回 401，前端清除本地身份缓存。 |
-| DELETE /api/session | 服务端撤销会话并清除 Cookie，返回 204。 | 重复退出仍返回 204。 |
+| `POST /api/session` | 学号或工号及密码认证成功后签发 Cookie。首次仅返回 `mustChangePassword=true` 和 `expiresAt`，普通会话返回当前成员与有效课程。 | 认证失败统一返回 401，不区分账号是否存在或停用。 |
+| `GET /api/session` | 刷新后重新确认会话，按同一受限规则返回。 | 过期或撤销返回 401，清空上一个人的数据。 |
+| `PUT /api/me/password` | 返回新会话、当前用户及有效课程，替换 Cookie。 | 当前密码不符返回 403，新密码不合规则返回 422，失败不解除限制。 |
+| `DELETE /api/session` | 服务端撤销当前会话并清除 Cookie，重复退出仍返回 204。 | 旧会话访问受保护资源返回 401。前端退出时清空页面、内存缓存与用户数据，返回或刷新不能恢复前一人的信息。 |
 
-测试账号使用虚构数据，口令只保存成熟密码库生成的哈希。会话表保存标识摘要、账号、到期与撤销时间。HTTPS 环境启用 Secure。写请求校验 Origin。每次访问先核实当前课程成员有效，再检查作业权限和资源归属。前端隐藏按钮不能替代服务端鉴权。
-
-前端从会话恢复后加载作业列表。请求封装统一解析 code、message、details。400 保留用户输入，401 引导登录，403/404 清除无权查看的旧数据，409 刷新服务端状态并提示用户确认。上传使用 multipart/form-data 的 file 字段。超时重试同一操作时复用原请求键，换文件必须换键。对 int64 ID 使用无损解析，禁止转换成可能丢失精度的普通数字。
+前端恢复普通会话后才加载作业列表，受限时仅展示改密和退出入口。请求封装统一解析 code、message、details。400 仅保留非敏感输入，401 引导登录，403/404 清除无权查看的旧数据，409 刷新服务端状态并提示用户确认。上传使用 multipart/form-data 的 file 字段。超时重试同一操作时复用原请求键，换文件必须换键。对 int64 ID 使用无损解析，禁止转换成可能丢失精度的普通数字。
 
 <a id="component-02"></a>
 
@@ -134,6 +129,9 @@
 | 操作 | 权限依据 | 代码检查位置 |
 | --- | --- | --- |
 | 发布与更正 | 有效教师成员及作业管理权限 | 锁定作业后核对 course_members.can_manage_assignments。 |
+| 成员列表、录入与移除 | 普通会话且为本课有效教师 | 路径中的课程与成员必须一致。成员维护不继承作业管理或答疑权限，移除只针对本课学生。 |
+| 重置临时密码 | 本课有效教师与本课未绑邮箱的有效学生 | 锁内重查双方成员关系和目标账号，绑定先提交则拒绝重置，重置先提交则旧验证不能生效。 |
+| 本人改密与邮箱 | 只取当前会话的账号，改密和申请验证码先核验当前密码 | 确认时复查普通会话、本人、请求编号与目标地址。拒绝从请求体接收账号 ID 或角色。 |
 | 答疑 | 本作业 assignment_qa_staff | 写答复前重查，不能从其他作业继承。 |
 | 交稿、换稿、看回执 | 有效学生且为目标提交的作者 | 从会话确定作者，忽略客户端传入的身份。 |
 | 互评配置、补派和迟交裁决 | 任课教师或具备 review_manage 的助教 | 不推导出身份查询权。 |
@@ -514,6 +512,19 @@ queryReviewIdentity 与匿名详情分离。教学人员从管理页选择目标
 
 ### 1.17 邮件通知
 
+<a id="identity-mail"></a>
+
+#### 1.17.1 M1 邮箱验证
+
+[顺序图 SQ-12](../03-analysis/analysis-specification.md#sq-12)中的两个入口分别为 `requestEmailVerification` 和 `confirmEmailVerification`。绑定与换绑遵循相同规则。有效期、发送间隔和尝试上限采用服务端正值配置，业务时间统一使用 UTC。
+
+1. **发起**　锁定账号，核验普通会话、本人密码和目标地址，按账号与目标地址检查发送频率。拒绝过频请求时不产生新请求。通过后作废此前未完成请求，写入新请求、目标地址、验证码摘要、创建和到期时间，失败次数置零。原邮箱仍有效。
+2. **投递**　事务提交后通过 Resend 适配器向目标地址发送一次性验证码。仅在服务明确受理且请求仍为最新、未失效、未过期时记录 `accepted_at`，返回 202、请求编号及到期时间。拒绝、超时或结果未知均不能验证，提示稍后重试。迟到的回执不能恢复旧请求。验证码不进入补派队列，不自动重发。
+3. **确认**　按账号、验证请求的顺序加锁，复核会话仍有效，检查本人、目标地址、最新请求、已受理、未失效、未消费、`now < expires_at` 且未达上限。错码时提交失败计数，达到上限便记录失效时间。恰好到期也拒绝，任何失败均保留旧地址。
+4. **生效**　校验通过后，记录 `consumed_at`、更新 `accounts.email` 与 `email_verified_at`，同一事务提交后再刷新本人资料。并发重复确认仅一次成功。写入出错时消费和地址更新一同回滚。
+
+#### 1.17.2 M3 补派提醒
+
 | 设计项 | 约定 |
 | --- | --- |
 | 输入（in） | 待办 ID、收件地址、模板参数、请求键、租约到期时间 |
@@ -530,7 +541,7 @@ queryReviewIdentity 与匿名详情分离。教学人员从管理页选择目标
 
 管理页只通过 getNotificationDelivery 和 retryNotificationDelivery 操作投递待办。接口按补派编号查询，返回状态、尝试次数和脱敏错误。重试入口检查互评管理权限，不能通过输入其他收件地址转发邮件。
 
-邮箱验证和补派提醒共用投递适配器。以下待办、租约及重试规则仅适用于补派提醒，补派事务提交后才允许发送。浏览器只访问研改后端，不能获得服务密钥。通过 Go 的 net/http 实现 ResendSender，业务层依赖以下接口，测试时替换为本地模拟实现。
+补派事务提交后才允许发送。浏览器只访问研改后端，不能获得服务密钥。通过 Go 的 net/http 实现 ResendSender，业务层依赖以下接口，测试时替换为本地模拟实现。
 
 ```go
 type MailSender interface {
@@ -651,10 +662,22 @@ Reassign(slotID, expectedTaskID, deadline)
 
 ### 1.22 HTTP 接口与构件对应表
 
-按 OpenAPI 的 operationId 定位处理函数。以下仅列已定义的 41 项操作。
+按 OpenAPI 的 operationId 定位处理函数。本版共 53 项操作，其中 [M1 账号与课程成员](../04-high-level-design/api/identity.yaml)占 12 项。
 
 | 所属构件 | 用途 | operationId | 方法与路径 |
 | --- | --- | --- | --- |
+| 身份认证 | 登录（UC-25） | `login` | `POST /api/session` |
+| 身份认证 | 查询当前会话（UC-25） | `getSession` | `GET /api/session` |
+| 身份认证 | 退出（UC-25） | `logout` | `DELETE /api/session` |
+| 身份认证 | 查看个人中心（UC-27） | `getProfile` | `GET /api/me` |
+| 身份认证 | 修改本人密码（UC-27） | `changePassword` | `PUT /api/me/password` |
+| 身份认证 | 发送验证码（UC-28） | `requestEmailVerification` | `POST /api/me/email-verifications` |
+| 身份认证 | 确认绑定或换绑（UC-28） | `confirmEmailVerification` | `POST /api/me/email-verifications/{verificationId}/confirm` |
+| 身份认证、课程与作业授权 | 查看课程成员（UC-24） | `listCourseMembers` | `GET /api/courses/{courseId}/members` |
+| 身份认证、课程与作业授权 | 录入一名学生（UC-24） | `addCourseMember` | `POST /api/courses/{courseId}/members` |
+| 身份认证、课程与作业授权 | 导入学生名单（UC-24） | `importCourseMembers` | `POST /api/courses/{courseId}/members/import` |
+| 身份认证、课程与作业授权 | 移除课程成员（UC-24） | `removeCourseMember` | `DELETE /api/courses/{courseId}/members/{memberId}` |
+| 身份认证、课程与作业授权 | 重置临时密码（UC-26） | `resetTemporaryPassword` | `POST /api/courses/{courseId}/members/{memberId}/temporary-password` |
 | 作业管理 | 查看本班已发布作业列表（UC-03） | `listCourseAssignments` | `GET /api/courses/{courseId}/assignments` |
 | 作业管理 | 创建作业草稿（UC-01 前置） | `createAssignmentDraft` | `POST /api/courses/{courseId}/assignments` |
 | 作业管理 | 查看作业当前要求（UC-03） | `getAssignment` | `GET /api/assignments/{assignmentId}` |
@@ -713,7 +736,8 @@ Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问�
 | Web → API | Nginx 将 /api/ 与 /healthz 转至 api:8080 | 前端资源由 Web 容器提供。API 不对宿主机直接发布端口。代理失败先检查容器健康状态与服务名。 |
 | API → PostgreSQL | Compose 内部网络 db:5432 | 数据库容器与持久卷已配置，业务连接待实现。设置事务超时，失败回滚，不能向前端返回成功回执。 |
 | API → 私有文件卷 | 规划由 API 独占挂载 | 路径由服务端生成，禁止 Web 静态公开。下载前逐次校验任务和身份。文件不可读时返回错误，不用最新版替代。 |
-| 通知投递 → Resend | Resend API，HTTPS 443，POST /emails | 投递器与 API 同进程，事务提交后异步发送。失败只重试投递，不撤销补派。 |
+| 邮箱验证 → Resend | Resend API，HTTPS 443，POST /emails | M1 在事务外调用并核对受理结果，失败保留旧地址，不进入补派重试。 |
+| 补派提醒 → Resend | Resend API，HTTPS 443，POST /emails | 投递器与 API 同进程，事务提交后异步发送。失败只重试投递，不撤销补派。 |
 
 ### 2.2 启动、升级与恢复
 
@@ -735,14 +759,14 @@ Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问�
 
 <a id="m1"></a>
 
-### 3.1 M1 - 发布作业、答疑与交稿 、邮箱验证、退出 和 师与授 权助教可限定答复的可见范围。
+### 3.1 M1 - 账号与课程成员、发布作业、答疑与交稿
 
 - 初始化课程与教师账号，由教师单个录入或批量导入学生，不开放自主注册。支持首次改密、邮箱验证、退出和按作业授权助教。
 - 教师发布和更正作业要求，保留历史版本。学生可实名或匿名提问，教师与授权助教可限定答复的可见范围。
 - 支持上传、替换、授权下载和回执查询。截止时封存最后一次成功提交的版本，服务重启后补扫到期作业。
 - 完成数据库初始化、私有文件存储、自动检查、演示环境部署与回退。
 
-**验收标准**　用教师、助教和学生的独立会话完成发布到交稿的全流程。越权用户无法读取受限答复；重复提交不增加版本，非法换稿不覆盖旧稿。重启后四份封存稿的版本、摘要与回执一致，可供下一轮分配。
+**验收标准**　按[账号专项检查](test-plan.md#m1-identity)核对名单导入、受限会话、重置及邮箱验证。用教师、助教和学生的独立会话完成发布到交稿的全流程。越权用户无法读取受限答复；重复提交不增加版本，非法换稿不覆盖旧稿。重启后四份封存稿的版本、摘要与回执一致，可供下一轮分配。
 
 <a id="m2"></a>
 
@@ -782,3 +806,4 @@ Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问�
 | 评审对象 | 提交人 | 评审人及日期 | 结论与签字 | 整改证据 |
 | --- | --- | --- | --- | --- |
 | 第 7 课详细设计 v1.0 与迭代可行性 | 郭芷烟 | 待课堂评审 | 待签字 | 跟踪任务 #125 |
+| 账号与成员修订 v1.1 | 赵睿妍 | 赵晨瑞（待评审） | 待签字 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，[修订内容与评审范围](../CHANGELOG.md#account-rules) |

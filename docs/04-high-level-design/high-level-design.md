@@ -1,6 +1,6 @@
 # 研改 - 概要设计规约
 
-**版本** v1.0 | **状态** 定稿 | [变更记录](../CHANGELOG.md)
+**版本** v1.1 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
 
 [汇总任务 #108](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/108)
 
@@ -10,7 +10,7 @@
 
 ## 1. 范围与依据
 
-覆盖一个班级从教师发布作业、学生交稿到互评、补派和修订验收的完整过程。设计依据为 [SRS](../02-requirements/SRS.md)、[需求分析规约](../03-analysis/analysis-specification.md)和[模型追溯矩阵](../03-analysis/analysis-traceability.md)。
+覆盖一个班级从教师维护成员、学生登录、发布作业和交稿到互评、补派和修订验收的完整过程。设计依据为 [SRS](../02-requirements/SRS.md)、[需求分析规约](../03-analysis/analysis-specification.md)和[模型追溯矩阵](../03-analysis/analysis-traceability.md)。
 
 <a id="section-2"></a>
 
@@ -28,7 +28,7 @@
 
 按交互场景拆分学生身份。同一账号交稿时取得本人的回执，评阅时只能打开分配给自己的匿名封存稿，作为作者时可以针对收到的评语发起追问。授权取决于当前课程、作业和具体资源的关系。教师管理作业并验收修订，助教依作业授权执行答疑、调整人数或补派等操作。查询真实身份需要单独授权并保留查询记录。
 
-邮件服务只接收收件地址、登录入口与评阅期限，返回投递结果。收件人登录后由系统重新核验任务归属。图中「维度评分」的数值范围及必填性尚未在 [UC-14](../02-requirements/SRS.md#uc-14) 中约定，当前接口设计以评价维度、意见正文和定位范围为准。
+图 1 的评阅提醒只向邮件服务提供收件地址、登录入口与评阅期限，收件人登录后重新核验任务归属。M1 另通过同一邮件服务验证目标邮箱，规则见[账号接口](#identity-api)，验证码不进入补派待办。图中「维度评分」的数值范围及必填性尚未在 [UC-14](../02-requirements/SRS.md#uc-14) 中约定，当前接口设计以评价维度、意见正文和定位范围为准。
 
 相关决策见 [ADR-001](architecture-decisions.md#adr-001)。
 
@@ -103,17 +103,18 @@
 
 以一份作品为例，提交记录保存作者与作业的关系，作品版本保存每次成功上传的文件。封存后，两个评阅席位可以指向同一版本。补派只增加任务，不增加席位。作者另交修订稿后，教师通过回应找到原意见，再沿任务和席位回到封存稿，核对修改前后的内容。
 
-总图包含 24 张表。沿作业、提交记录、作品版本、评阅席位、评阅任务、评阅意见和修订回应可以追溯一次完整互评。图中保留主要业务关系，成员授权、操作人、版本回指和同表替代关系在各分图及约束中展开。字段类型后的问号表示允许空值。
+总图包含 27 张表。账号与课程通过课程成员关联，成员的账号外键、会话和邮箱验证在[第 3.8 节](#identity)展开，其他分图沿用各自的业务范围。沿作业、提交记录、作品版本、评阅席位、评阅任务、评阅意见和修订回应可以追溯一次完整互评。图中保留主要业务关系，成员授权、操作人、版本回指和同表替代关系在各分图及约束中展开。字段类型后的问号表示允许空值。
 
 
 
-[Issue #104](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/104) - [SRS v1.0](../02-requirements/SRS.md) - [CL-01](../03-analysis/models/classes/class-cl-01.puml) - [CL-02](../03-analysis/models/classes/class-cl-02.puml) - [PostgreSQL 17](architecture/technology-stack.md)
+[Issue #104](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/104) - [SRS v1.1](../02-requirements/SRS.md) - [CL-01](../03-analysis/models/classes/class-cl-01.puml) - [CL-02](../03-analysis/models/classes/class-cl-02.puml) - [PostgreSQL 17](architecture/technology-stack.md)
 
 | 模块 | 调研 | 用例 | 验收示例 |
 | --- | --- | --- | --- |
 | [课程与作业要求](#requirements) | [R01](../01-research/stories/sources/R01.md) | [UC-01](../02-requirements/SRS.md#uc-01)、[UC-02](../02-requirements/SRS.md#uc-02)、[UC-03](../02-requirements/SRS.md#uc-03) | [追溯延期前的要求](#requirement-example) |
 | [交稿、封存与回执](#submissions) | [R02](../01-research/stories/sources/R02.md) | [UC-04](../02-requirements/SRS.md#uc-04)、[UC-05](../02-requirements/SRS.md#uc-05)、[UC-06](../02-requirements/SRS.md#uc-06) | [查当前稿、封存稿和回执](#receipt-example) |
 | [问题与答复](#qa) | [R03-1](../01-research/stories/sources/R03-1.md)、[R03-2](../01-research/stories/sources/R03-2.md) | [UC-07](../02-requirements/SRS.md#uc-07)、[UC-08](../02-requirements/SRS.md#uc-08)、[UC-09](../02-requirements/SRS.md#uc-09) | [检查名单外学生的权限](#visibility-example) |
+| [账号与课程成员](#identity) | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) | [UC-24 至 UC-28](../02-requirements/SRS.md#uc-24) | [核对首次改密、重置和换绑](../05-detailed-design/test-plan.md#m1-identity) |
 
 **图例**　`PK` 主键，`FK` 外键，`UQ` 唯一约束，`UIX` 唯一索引。只有标注 `?` 的字段可空。连线旁标外键字段，复合外键用括号标出。两端数字表示关联条数，`*` 表示不限。
 
@@ -134,7 +135,7 @@
 | 表 | 字段与外键 | 约束 |
 | --- | --- | --- |
 | `courses` 课程 | `id`、`code text`、`name text` | `UNIQUE(code)`，每个编号对应一个教学班。 |
-| `course_members` 课程成员 | `id`、`course_id → courses`、`account_id`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。账号来自认证系统，角色为 `student`、`teacher` 或 `ta`。退课时停用成员，保留历史引用。 |
+| `course_members` 课程成员 | `id`、`course_id → courses`、`account_id → accounts`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。账号见[账号数据字典](#identity)，角色为 `student`、`teacher` 或 `ta`。退课时停用成员，保留历史引用。 |
 | `assignments` 作业 | `id`、`course_id → courses`、`allow_replacement boolean`、`draft_content jsonb?`、`current_requirement_version_id?` | 草稿与当前要求恰有一项非空。复合外键 `(id, current_requirement_version_id) → assignment_requirement_versions(assignment_id, id)`。 |
 | `assignment_requirement_versions` 作业要求版本 | `id`、`assignment_id → assignments`、`version_no`、`title text`、`description text`、`deadline timestamptz`、`timezone text`、`max_size_bytes bigint`、`summary text?`、`published_by_member_id → course_members`、`published_at timestamptz` | `UNIQUE(assignment_id, version_no)`、`UNIQUE(assignment_id, id)`、`CHECK (max_size_bytes > 0)`。标题、说明和更正摘要不得为空白，首版可无摘要。 |
 | `requirement_formats` 允许格式 | `requirement_version_id → assignment_requirement_versions`、`extension text` | 主键 `(requirement_version_id, extension)`。扩展名去掉前导点并转为小写。 |
@@ -334,11 +335,32 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | 版本 | 作品的 `isCurrent` 由当前稿引用判定，答复的 `isCurrent` 取 `is_current_answer`。 |
 | 答疑 | 有当前答复时问题为 `answered`，否则为 `pending`。`publishedAt` 和 `updatedAt` 分别取首版和当前版答复的发布时间。 |
 
+<a id="identity"></a>
+
+### 3.8 账号、会话与邮箱验证
+
+![账号与课程成员的关系](database/er-identity.png)
+
+[可编辑 ER 图](database/er-identity.drawio) · [账号接口](api/identity.yaml) · [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)
+
+登录名唯一，一个账号可以同时加入多门课。课程角色保存在成员关系上。学生被移出某一门课时，保留该关系的主键和历史作品，其他课程仍按各自的成员关系授权。
+
+| 表 | 字段与类型 | 约束及写入时机 |
+| --- | --- | --- |
+| `accounts` 账号 | `id bigint`、`login text`、`name text`、`password_hash text`、`active boolean`、`must_change boolean`、`email text?`、`email_verified_at timestamptz?` | `login` 唯一且非空，学号和工号保留前导零。只存密码哈希。新建和重置后要求改密。邮箱与验证时间同时为空或同时有值，待确认地址只进入验证请求。 |
+| `course_members` 课程关系 | `id bigint`、`course_id → courses`、`account_id → accounts`、`role text`、`active boolean`、`can_manage_assignments boolean` | `UNIQUE(course_id, account_id)`。录入学生不改写已有账号、角色及授权。移除仅将本课关系设为停用。 |
+| `sessions` 会话 | `token_hash bytea`、`account_id → accounts`、`restricted boolean`、`expires_at timestamptz`、`revoked_at timestamptz?` | 令牌摘要作主键，按 `account_id` 建索引。要求账号启用、未撤销且当前时刻早于到期时间。会话受限或账号仍要求改密时，仅可查询会话、改密或退出。 |
+| `email_verifications` 邮箱验证 | `id bigint`、`account_id → accounts`、`target_email text`、`code_hash bytea`、`created_at timestamptz`、`accepted_at timestamptz?`、`expires_at timestamptz`、`failed_attempts integer`、`consumed_at timestamptz?`、`invalidated_at timestamptz?` | 到期时间晚于创建时间，失败次数从零开始且不得为负。只有最新、已受理、未到期、未失效、未消费且未达尝试上限的请求可以确认。校验本人和目标地址后，消费与更新邮箱在同一事务完成。 |
+
+**并发与失效**　按账号串行处理发码、确认、改密及教师重置。提交新验证请求前作废旧请求。发送结果迟到时按请求编号复查，不能让已失效的请求重新可用。改密和重置撤销全部旧会话，重置同时作废尚未完成的验证。验证码仅保存摘要，临时密码明文仅出现在获权教师当次响应中。凭据与验证码不得进入日志、请求重放表、导出或验收材料。
+
+**初始数据和迁移**　正式空库只初始化课程与教师。存量库先按 `course_members.account_id` 清点不同身份及关联的课程、提交和回执，逐一核对可信名单中的登录名和姓名。同名异号不能合并，同号异人、未知来源或一人多号先列入冲突清单，暂停相应迁移并人工核对。保留原账号编号及成员主键，先回填账号再验证外键。已有凭据与已验证邮箱按核实结果保留，不生成通用密码，不把未验证地址标为已验证。提交前比较成员数、各课程资格及历史作品与回执的归属，发现孤立引用或数量差异即回滚。
+
 <a id="section-4"></a>
 
 ## 4. 接口设计
 
-[统一入口](api/openapi.yaml) | [作业、答疑与提交](api/course-submission.yaml) | [互评、补派与修订](api/review-revision.yaml)
+[统一入口](api/openapi.yaml) | [账号与课程成员](api/identity.yaml) | [作业、答疑与提交](api/course-submission.yaml) | [互评、补派与修订](api/review-revision.yaml)
 
 统一入口采用 OpenAPI 3.0.3。前端通过同源会话 Cookie 访问接口，写请求校验来源。契约统一使用 UTC 时间、64 位整数 ID 和 multipart 文件上传。接口按以下流程衔接。
 
@@ -348,17 +370,18 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | UC-10 至 UC-17 | 检查人数并发布任务、读取匿名作品、提交定位意见、追问和回复 | 任务编号、评语编号、封存版本与原文定位 |
 | UC-18 至 UC-19 | 查询漏评进度、补派及处理迟交 | 补派结果、原任务与替补任务的处理状态 |
 | UC-20 至 UC-23 | 逐条回应、提交修订、验收与版本对照 | 所选修订版本及其与原评语的对应关系 |
+| UC-24 至 UC-28 | 录入或移除成员、登录与退出、重置、本人改密、验证邮箱 | 本课资格、会话范围和已验证地址 |
 
-总入口以固定提交 `d609213` 远程引用课程与提交契约，解析时需要联网。互评与修订契约使用同目录文件。联调前需核对两份示例中 V2 对应的要求与维度编号，避免把不同版本的数据拼在一起。
+总入口以固定提交 `d609213` 远程引用课程与提交契约，解析时需要联网。账号、互评与修订契约使用同目录文件。联调前需核对两份示例中 V2 对应的要求与维度编号，避免把不同版本的数据拼在一起。
 
-以下列出 41 个操作，点击操作名可查看请求参数、响应结构与样例。契约描述预期行为，当前尚未完成业务实现。
+以下列出 53 个操作。点击操作名可查看请求参数和响应结构。契约描述预期行为，当前尚未完成业务实现。
 
 | 约定 | 调用方与服务端的约束 |
 | --- | --- |
-| 身份与权限 | 使用 HttpOnly 的 `SESSION` Cookie，写操作验证 Origin。互评管理权限不能替代身份查询或私有讨论权限。 |
+| 身份与权限 | 使用 HttpOnly 的 `SESSION` Cookie，写操作验证 Origin。登录免会话，首次改密前仅可查会话、改密或退出。互评管理权限不能替代身份查询或私有讨论权限。 |
 | 时间与编号 | 时间按 RFC 3339 UTC 传输，界面按作业时区显示。ID 为 int64，前端须避免数值精度损失。版本号为 int32，定位从 1 起算。 |
 | 文件与匿名 | 上传字段为 `file`。每次下载重新鉴权。学生读取对方作品时使用匿名下载名，响应中排除真实身份、原文件名、存储路径及审计字段。 |
-| 重试 | 支持幂等键的操作按用户和资源隔离。相同请求重放前重新鉴权，成功后返回原结果。同键异参返回 409。 |
+| 重试 | 支持幂等键的操作按用户和资源隔离。相同请求重放前重新鉴权，成功后返回原结果。同键异参返回 409。账号凭据和验证码不得进入重放记录。 |
 | 错误响应 | 返回 `code`、`message` 和可选的 `details`。400 表示参数或前置条件错误，401 表示未登录，403 表示无权操作，404 表示不存在或不可见，409 表示状态冲突。 |
 | 文件异常 | 413 表示超过大小限制，415 表示类型不支持。互评契约另以 500 表示写入失败、503 表示文件暂不可读。 |
 
@@ -438,6 +461,27 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | --- | --- | --- |
 | [鉴权读取作品文件](api/review-revision.yaml#L638) UC-12、UC-15、UC-22、UC-23 | `GET /api/work-versions/{versionId}/file` | 每次读取重新鉴权：作者本人；评阅人仅读本人任务关联的封存稿；教师及获修订查看权限助教按范围读取。学生下载对方文件以 work-匿名编号 命名，不含原始文件名、成员 ID、存储路径；Cache-Control private,no-store。禁止无鉴权静态地址。教学人员不得借文件接口读取未提交修订草稿。 |
 
+<a id="identity-api"></a>
+
+### 4.8 账号与课程成员
+
+[账号契约](api/identity.yaml)与[数据字典](#identity)按同一登录名和课程关系核对。请求只接受约定字段。账号响应使用 `Cache-Control: no-store`。登录失败或已失效的会话返回 401，受限会话直访业务接口返回 403。成员冲突或验证请求失效返回 409，密码规则或错码返回 422，达到频率或尝试上限返回 429，发送未获受理返回 503。
+
+| 操作与用例 | 方法与路径 | 成功条件及边界 |
+| --- | --- | --- |
+| [登录](api/identity.yaml#L19) UC-25 | `POST /api/session` | 核验启用账号，轮换凭证。临时密码仅返回受限会话。 |
+| [查询当前会话](api/identity.yaml#L74) UC-25 | `GET /api/session` | 刷新时重新核验。受限时仅返回改密标记与到期时间。 |
+| [退出](api/identity.yaml#L116) UC-25 | `DELETE /api/session` | 撤销当前服务端会话并清除 Cookie，重复退出仍返回 204。客户端清空个人数据。 |
+| [查看个人中心](api/identity.yaml#L139) UC-27 | `GET /api/me` | 限普通会话。身份和课程角色只读，只显示已验证邮箱。 |
+| [修改本人密码](api/identity.yaml#L164) UC-27 | `PUT /api/me/password` | 复核当前密码，首登也可操作。成功后撤销全部旧会话，签发普通会话。 |
+| [发送验证码](api/identity.yaml#L203) UC-28 | `POST /api/me/email-verifications` | 验证当前密码并限频。新请求取代旧请求，发送失败保留原邮箱。 |
+| [确认绑定或换绑](api/identity.yaml#L242) UC-28 | `POST /api/me/email-verifications/{verificationId}/confirm` | 仅接受本人最新已受理、目标一致且未到期的请求。错码计次，消费与更新原子提交。 |
+| [查看课程成员](api/identity.yaml#L285) UC-24 | `GET /api/courses/{courseId}/members` | 本课教师查看有效名单，无密码或邮箱明文。 |
+| [录入一名学生](api/identity.yaml#L313) UC-24 | `POST /api/courses/{courseId}/members` | 仅本课教师。按学号复用身份，只有创建新账号时返回独立临时密码。 |
+| [导入学生名单](api/identity.yaml#L352) UC-24 | `POST /api/courses/{courseId}/members/import` | 仅本课教师。有效行独立生效，缺项、重复或身份冲突按行反馈。重复导入不重发密码。 |
+| [移除课程成员](api/identity.yaml#L398) UC-24 | `DELETE /api/courses/{courseId}/members/{memberId}` | 仅本课教师。停用本课学生关系，保留其他课程、账号和交稿历史。 |
+| [重置临时密码](api/identity.yaml#L426) UC-26 | `POST /api/courses/{courseId}/members/{memberId}/temporary-password` | 仅本课教师。锁内复核有效学生和未绑邮箱，撤销旧会话及待确认的邮箱验证请求并要求再次改密。新密码仅返回一次。 |
+
 <a id="section-5"></a>
 
 ## 5. 跨模块设计核对表
@@ -445,6 +489,9 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | 业务动作 | 核对的数据与接口 | 可观察的结果 |
 | --- | --- | --- |
 | 指定人员读取答复 | 作业、成员、答复及授权名单，列表与详情使用同一授权条件 | 名单外同学通过直链也读不到正文 |
+| 账号与课程资格 | 按登录名复用账号，按课程和账号核验唯一成员 | 跨课录入不覆盖身份和凭据，移除后历史记录仍可追溯 |
+| 登录与改密 | 受限会话白名单，改密或重置时撤销旧会话 | 直接交稿也要验证，旧会话重放失败 |
+| 绑定邮箱 | 本人、目标地址、发送受理及消费状态 | 过期与并发重复消费失败，验证码不进补派队列 |
 | 替换作品后封存 | 提交记录、版本和回执，交稿与查询返回相同的有效版本 | 替换失败时旧稿仍有效，截止后重试不改变封存稿 |
 | 发布与补派 | 作业轮次、席位、任务和分配日志，重复请求的处理规则 | 一轮只产生一套任务，同一席位最多一份有效结果 |
 | 处理迟交 | 原任务与替补任务共用席位，迟交意见有独立处理状态 | 待处理意见不自动计数，处置后可核对操作记录 |
@@ -459,3 +506,4 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | 替补已评时是否允许采纳迟交意见 | 用同一席位同时存在两条反馈的样例确认计数及作者可见范围 | 待讨论 |
 | 文件支持范围及匿名处理 | 分别检查纯文本、PDF 和其他允许格式的原件、元数据和反馈定位 | 待讨论 |
 | 私有文件卷与恢复策略 | 确认数据库和原件的备份、恢复与缺失文件处理 | 待讨论 |
+| [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 账号与课程权限 | 对照 ER 分图、账号契约与 IT-01、IT-08、IT-12、IT-13 核对迁移、撤销与并发确认 | 需求变更已获批，文档待评审 |
