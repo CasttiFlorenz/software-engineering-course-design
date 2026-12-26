@@ -1,0 +1,58 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+title SQ-10 课程成员维护与临时密码重置（UC-24、UC-26）
+actor 教师 as T
+boundary 成员页面 as UI
+control 成员管理 as M
+entity 课程成员 as C
+entity 账号 as A
+== UC-24 单个录入或导入 CSV ==
+T -> UI: 提交学号与姓名
+UI -> M: 课程编号、带行号的名单
+M -> C: 核对本课程有效教师资格
+break 无权管理
+  M --> UI: 拒绝操作，不返回名单
+end
+loop 每一行
+  M -> M: 按文本保留学号前导零，检查缺项和重复
+  M -> A: 核对已有账号的学号与姓名
+  alt 缺项、重复或姓名冲突
+    M -> M: 记下行号与原因
+  else 新账号
+    M -> A: 创建账号，保存临时密码哈希
+    M -> C: 关联本课程，角色为学生
+  else 已有账号，身份一致
+    M -> C: 仅补充缺少的关系，不重复入班
+  end
+end
+M --> UI: 提交后返回逐行结果
+UI --> T: 新账号的临时密码仅展示一次
+== UC-26 重置临时密码 ==
+T -> UI: 选择一名本班学生
+UI -> M: 请求重置
+M -> C: 复核教师和目标成员的课程、角色、状态
+break 课程、角色或资格不符
+  M --> UI: 拒绝操作
+end
+M -> A: 锁内核对邮箱绑定状态
+alt 已有验证邮箱
+  M --> UI: 拒绝重置，保留原凭据
+else 本班有效学生且未绑定
+  M -> A: 设置新临时密码，要求改密并撤销旧会话\n作废待确认的邮箱验证请求
+  M --> UI: 仅本次返回独立临时密码
+end
+== UC-24 移除成员 ==
+T -> UI: 确认移除
+UI -> M: 课程编号、成员编号
+M -> C: 核对本课教师和学生资格
+alt 本课有效成员且操作者有权移除
+  M -> C: 仅停用本课关系
+  M --> UI: 保留历史作品和其他课程资格
+else 资格不符
+  M --> UI: 拒绝移除，原资格不变
+end
+@enduml
