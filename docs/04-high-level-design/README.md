@@ -4,3 +4,5 @@
 - [系统架构](architecture/module-design.md) / [技术选型](architecture/technology-stack.md) / [架构决策](architecture-decisions.md)
 - [课程与提交](database/course-submission.md) / [互评与修订](database/review-revision.md) / [OpenAPI 入口](api/openapi.yaml)
 - [早期 ER 草图](database/er-draft.md) 只作历史参考。接口契约按 OpenAPI 自身版本维护。
+
+[查看阶段评审单](review-record.md)

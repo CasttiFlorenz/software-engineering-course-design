@@ -1,52 +1,42 @@
 [
   {
     "name": "type:feature",
-    "color": "2563EB",
+    "color": "0E8A16",
     "description": "用户可验收的行为"
   },
   {
     "name": "type:task",
-    "color": "2563EB",
+    "color": "0366D6",
     "description": "工程交付或变更申请"
   },
   {
     "name": "type:bug",
-    "color": "2563EB",
+    "color": "D73A4A",
     "description": "偏离既定行为"
   },
   {
-    "name": "status:triage",
-    "color": "0E8A76",
-    "description": "待澄清和排期"
-  },
-  {
-    "name": "status:ready",
-    "color": "0E8A76",
-    "description": "就绪待领取"
-  },
-  {
     "name": "status:doing",
-    "color": "0E8A76",
+    "color": "1D76DB",
     "description": "正在实现"
   },
   {
     "name": "status:review",
-    "color": "0E8A76",
+    "color": "8250DF",
     "description": "等待指定评审员"
   },
   {
     "name": "status:verify",
-    "color": "0E8A76",
+    "color": "FBCA04",
     "description": "合并后待验收"
   },
   {
     "name": "status:done",
-    "color": "0E8A76",
+    "color": "17833B",
     "description": "验收通过"
   },
   {
     "name": "status:cancelled",
-    "color": "0E8A76",
+    "color": "666666",
     "description": "不实施并注明理由"
   },
   {
@@ -56,7 +46,7 @@
   },
   {
     "name": "priority:p1",
-    "color": "B45309",
+    "color": "F68B24",
     "description": "本轮必须"
   },
   {
@@ -116,12 +106,22 @@
   },
   {
     "name": "flag:blocked",
-    "color": "B91C1C",
+    "color": "B60205",
     "description": "阻塞，注明解除条件"
   },
   {
     "name": "flag:change",
     "color": "B91C1C",
     "description": "需走变更审批"
+  },
+  {
+    "name": "status:ready",
+    "color": "0E8A16",
+    "description": "前置任务已完成，可以开始"
+  },
+  {
+    "name": "status:blocked",
+    "color": "B60205",
+    "description": "等待前置完成或人工解除阻塞"
   }
 ]

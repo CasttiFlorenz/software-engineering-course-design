@@ -1,0 +1,114 @@
+name: 需求变更申请
+description: 修改已确认的需求基线，先评审并合并文档，再恢复开发。
+title: '[change] '
+labels:
+- type:task
+- flag:change
+- status:ready
+body:
+- type: dropdown
+  id: owner
+  attributes:
+    label: 文档 PR 负责人
+    description: 由申请人指定，设为唯一 Assignee。负责修改文档、发起 PR 并跟进合并。
+    options:
+    - CasttiFlorenz
+    - ruiyan15
+    - zcr324
+    - Shanyou-Fusu
+    - StellarX12
+  validations:
+    required: true
+- type: dropdown
+  id: reviewer
+  attributes:
+    label: 指定评审员
+    description: 由申请人指定，须与文档 PR 负责人不同。负责人开 PR 时请求此人 Review。
+    options:
+    - CasttiFlorenz
+    - ruiyan15
+    - zcr324
+    - Shanyou-Fusu
+    - StellarX12
+  validations:
+    required: true
+- type: dropdown
+  id: priority
+  attributes:
+    label: 优先级
+    description: 建单时添加同名标签。
+    options:
+    - priority:p0 立即止损
+    - priority:p1 本轮必须
+    - priority:p2 常规排期
+    - priority:p3 可延期
+  validations:
+    required: true
+- type: dropdown
+  id: area
+  attributes:
+    label: 主领域
+    description: 建单时添加同名标签。
+    options:
+    - area:platform 基础设施与持续交付
+    - area:identity 身份与权限
+    - area:assignment 作业与答疑
+    - area:submission 交稿与封存
+    - area:review 互评与补派
+    - area:revision 修订与验收
+    - area:notification 通知
+    - area:quality 测试与质量
+    - area:docs 文档与过程
+  validations:
+    required: true
+- type: dropdown
+  id: iteration
+  attributes:
+    label: 目标增量
+    description: 创建后设置对应的 Milestone。
+    options:
+    - M1
+    - M2
+    - M3
+    - 待排期
+  validations:
+    required: true
+- type: textarea
+  id: depends
+  attributes:
+    label: 原开发任务与阻塞范围
+    description: 填写原 Issue 链接、受影响功能及已暂停的工作，原任务标记 flag:blocked。
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: 变更申请
+    placeholder: '原规则与条款（缺失时注明）
+
+      拟新增、修改或删除的规则
+
+      变更理由、影响角色及验收差异'
+  validations:
+    required: true
+- type: textarea
+  id: scope
+  attributes:
+    label: 文档修订计划
+    placeholder: 逐项写明受影响的需求、模型、设计、接口、测试、追溯关系和图件。说明版本、历史数据及排期影响。
+  validations:
+    required: true
+- type: textarea
+  id: decision
+  attributes:
+    label: 审批与合并记录（按进度回填）
+    placeholder: '需求评审意见、批准人及结论链接
+
+      文档 PR、独立评审、合并提交及新版本
+
+      原任务验收标准和解除阻塞记录。驳回或延期时记录原因与原任务去向。'
+  validations:
+    required: false
+- type: markdown
+  attributes:
+    value: 批准后由指定负责人发起独立文档 PR，每图一 PR，同步图源、PNG、版本、索引和 CHANGELOG。全部经指定评审员批准并合入 main 后，人工回填并关闭本单，原任务同步基线后才能继续。驳回时禁止实施新规则。
