@@ -1,0 +1,49 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+title SQ-11 首次登录、改密与退出（UC-25、UC-27）
+actor 课程成员 as U
+boundary 登录页面 as UI
+control 认证服务 as S
+entity 账号 as A
+entity 会话 as V
+== UC-25 登录与权限检查 ==
+U -> UI: 输入学号或工号与密码
+UI -> S: 提交凭据
+S -> A: 核对启用状态及密码
+break 凭据无效
+  S --> UI: 统一提示认证失败
+end
+alt 账号要求首次改密
+  S -> V: 签发受限会话
+  S --> UI: 仅提供改密与退出入口
+  U -> S: 直接请求作业详情
+  S -> V: 核对会话与请求操作
+  S --> U: 拒绝请求，不返回作业内容
+else 已设置本人密码
+  S -> V: 签发普通会话
+  S --> UI: 返回有效课程与角色
+end
+== UC-27 首次或主动改密 ==
+U -> UI: 提交当前密码与新密码
+UI -> S: 请求改密
+S -> A: 锁定账号，复核当前凭据
+alt 校验失败
+  S --> UI: 保留原会话状态和凭据
+else 校验通过
+  group 同一事务
+    S -> A: 更新哈希，清除首次改密标记
+    S -> V: 撤销全部旧会话，签发普通会话
+  end
+  S --> UI: 更新会话，返回有效课程
+end
+== UC-25 退出 ==
+U -> UI: 退出登录
+UI -> S: 撤销当前会话
+S -> V: 记录撤销时间
+S --> UI: 清除 Cookie
+UI --> U: 清空个人缓存，返回登录页
+@enduml
