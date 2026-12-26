@@ -30,6 +30,11 @@
 | UC-21 | [PNG](02-requirements/use-cases/UC-21.png) | [UC-21.drawio](02-requirements/use-cases/UC-21.drawio) |
 | UC-22 | [PNG](02-requirements/use-cases/UC-22.png) | [UC-22.drawio](02-requirements/use-cases/UC-22.drawio) |
 | UC-23 | [PNG](02-requirements/use-cases/UC-23.png) | [UC-23.drawio](02-requirements/use-cases/UC-23.drawio) |
+| UC-24 | [PNG](02-requirements/use-cases/UC-24.png) | [UC-24.drawio](02-requirements/use-cases/UC-24.drawio) |
+| UC-25 | [PNG](02-requirements/use-cases/UC-25.png) | [UC-25.drawio](02-requirements/use-cases/UC-25.drawio) |
+| UC-26 | [PNG](02-requirements/use-cases/UC-26.png) | [UC-26.drawio](02-requirements/use-cases/UC-26.drawio) |
+| UC-27 | [PNG](02-requirements/use-cases/UC-27.png) | [UC-27.drawio](02-requirements/use-cases/UC-27.drawio) |
+| UC-28 | [PNG](02-requirements/use-cases/UC-28.png) | [UC-28.drawio](02-requirements/use-cases/UC-28.drawio) |
 
 ## 类图
 
@@ -53,6 +58,9 @@
 | sq-07 | [PNG](03-analysis/models/sequence/sq-07.png) | [sq-07.puml](03-analysis/models/sequence/sq-07.puml) |
 | sq-08 | [PNG](03-analysis/models/sequence/sq-08.png) | [sq-08.puml](03-analysis/models/sequence/sq-08.puml) |
 | sq-09 | [PNG](03-analysis/models/sequence/sq-09.png) | [sq-09.puml](03-analysis/models/sequence/sq-09.puml) |
+| sq-10 | [PNG](03-analysis/models/sequence/sq-10.png) | [sq-10.puml](03-analysis/models/sequence/sq-10.puml) |
+| sq-11 | [PNG](03-analysis/models/sequence/sq-11.png) | [sq-11.puml](03-analysis/models/sequence/sq-11.puml) |
+| sq-12 | [PNG](03-analysis/models/sequence/sq-12.png) | [sq-12.puml](03-analysis/models/sequence/sq-12.puml) |
 
 ## 状态图
 
@@ -62,6 +70,7 @@
 | st-02 | [PNG](03-analysis/models/state/st-02.png) | [st-02.puml](03-analysis/models/state/st-02.puml) |
 | st-03 | [PNG](03-analysis/models/state/st-03.png) | [st-03.puml](03-analysis/models/state/st-03.puml) |
 | st-04 | [PNG](03-analysis/models/state/st-04.png) | [st-04.puml](03-analysis/models/state/st-04.puml) |
+| st-05 | [PNG](03-analysis/models/state/st-05.png) | [st-05.puml](03-analysis/models/state/st-05.puml) |
 
 ## 系统架构图
 
@@ -77,6 +86,7 @@
 | 图件 | 预览 | 可编辑源文件 |
 | --- | --- | --- |
 | er-overview | [PNG](04-high-level-design/database/er-overview.png) | [er-overview.drawio](04-high-level-design/database/er-overview.drawio) |
+| er-identity | [PNG](04-high-level-design/database/er-identity.png) | [er-identity.drawio](04-high-level-design/database/er-identity.drawio) |
 | er-course-requirements | [PNG](04-high-level-design/database/er-course-requirements.png) | [er-course-requirements.drawio](04-high-level-design/database/er-course-requirements.drawio) |
 | er-feedback-revision | [PNG](04-high-level-design/database/er-feedback-revision.png) | [er-feedback-revision.drawio](04-high-level-design/database/er-feedback-revision.drawio) |
 | er-qa-visibility | [PNG](04-high-level-design/database/er-qa-visibility.png) | [er-qa-visibility.drawio](04-high-level-design/database/er-qa-visibility.drawio) |

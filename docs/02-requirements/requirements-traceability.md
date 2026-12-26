@@ -1,6 +1,6 @@
 # 研改 - 需求追溯矩阵
 
-**版本** v1.0 | **状态** 定稿 | [变更记录](../CHANGELOG.md)
+**版本** v1.1 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
 
 [SRS](SRS.md) | [用户故事与来源](../01-research/user-stories.md) | [分析模型追溯矩阵](../03-analysis/analysis-traceability.md)
 
@@ -19,3 +19,15 @@
 | [R08](../01-research/stories/sources/R08.md) | [FR-18](SRS.md#fr-18) ↔ [UC-18](SRS.md#uc-18) ↔ [US-18](../01-research/user-stories.md#us-18)、[FR-19](SRS.md#fr-19) ↔ [UC-19](SRS.md#uc-19) ↔ [US-19](../01-research/user-stories.md#us-19) | [NFR-03](SRS.md#nfr-03) ↔ [NFC-03](SRS.md#nfc-03)、[NFR-06](SRS.md#nfr-06) ↔ [NFC-06](SRS.md#nfc-06) |
 | [R09](../01-research/stories/sources/R09.md) | [FR-20](SRS.md#fr-20) ↔ [UC-20](SRS.md#uc-20) ↔ [US-20](../01-research/user-stories.md#us-20)、[FR-21](SRS.md#fr-21) ↔ [UC-21](SRS.md#uc-21) ↔ [US-21](../01-research/user-stories.md#us-21) | - |
 | [R10](../01-research/stories/sources/R10.md) | [FR-21](SRS.md#fr-21) ↔ [UC-21](SRS.md#uc-21) ↔ [US-21](../01-research/user-stories.md#us-21)、[FR-22](SRS.md#fr-22) ↔ [UC-22](SRS.md#uc-22) ↔ [US-22](../01-research/user-stories.md#us-22)、[FR-23](SRS.md#fr-23) ↔ [UC-23](SRS.md#uc-23) ↔ [US-23](../01-research/user-stories.md#us-23) | - |
+
+## M1 账号规则变更
+
+来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)。账号、会话和验证码的迁移与初始化见 [#128](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/128) 及 [IT-08、IT-12](../05-detailed-design/test-plan.md#m1-identity)。表中 IT 编号指向集成测试计划，列出预期验证，不表示已经通过验收。
+
+| 用户故事 | 功能需求 | 用例 | 分析模型 | 访问控制与验证 | 实施 |
+| --- | --- | --- | --- | --- | --- |
+| [US-24](../01-research/user-stories.md#us-24) | [FR-24](SRS.md#fr-24) | [UC-24 维护课程成员](SRS.md#uc-24) | [CL-01、SQ-10](../03-analysis/analysis-traceability.md#uc-24-models) | [NFC-02](SRS.md#nfc-02) / [IT-12](../05-detailed-design/test-plan.md#m1-identity) | [#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135) |
+| [US-25](../01-research/user-stories.md#us-25) | [FR-25](SRS.md#fr-25) | [UC-25 登录与退出](SRS.md#uc-25) | [CL-01、SQ-11、ST-05](../03-analysis/analysis-traceability.md#uc-25-models) | [NFC-02](SRS.md#nfc-02) / [IT-01、IT-12](../05-detailed-design/test-plan.md#m1-identity) | [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130) |
+| [US-26](../01-research/user-stories.md#us-26) | [FR-26](SRS.md#fr-26) | [UC-26 重置临时密码](SRS.md#uc-26) | [CL-01、SQ-10、ST-05](../03-analysis/analysis-traceability.md#uc-26-models) | [NFC-02](SRS.md#nfc-02) / [IT-12](../05-detailed-design/test-plan.md#m1-identity) | [#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135) |
+| [US-27](../01-research/user-stories.md#us-27) | [FR-27](SRS.md#fr-27) | [UC-27 修改本人密码](SRS.md#uc-27) | [CL-01、SQ-11、ST-05](../03-analysis/analysis-traceability.md#uc-27-models) | [NFC-02](SRS.md#nfc-02) / [IT-01、IT-12](../05-detailed-design/test-plan.md#m1-identity) | [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)、[#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133) |
+| [US-28](../01-research/user-stories.md#us-28) | [FR-28](SRS.md#fr-28) | [UC-28 绑定或更换邮箱](SRS.md#uc-28) | [CL-01、SQ-12](../03-analysis/analysis-traceability.md#uc-28-models) | [NFC-02](SRS.md#nfc-02) / [IT-13](../05-detailed-design/test-plan.md#m1-identity) | [#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133) |
