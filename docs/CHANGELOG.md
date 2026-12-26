@@ -8,6 +8,15 @@
 
 **来源与状态**　[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 已有[审批评论](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142#issuecomment-8092002705)。本次修订关联 [#128](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/128)、[#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)、[#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135)、[#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。文档负责人为赵睿妍（ruiyan15），指定评审员为赵晨瑞（zcr324）。规约和追溯统一送审，每张模型图单独提交图源与 PNG。指定评审员批准、检查通过且全部相关文档 PR 合入 main 后，在变更单登记生效版本及已合入的 PR，再同步原任务验收条件，解除对应阻塞。
 
+| 送审范围 | 关联 PR |
+| --- | --- |
+| 规约、契约、追溯与版本 | [文档汇总 #143](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/143) |
+| 需求用例 | [UC-24 #144](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/144)、[UC-25 #145](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/145)、[UC-26 #146](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/146)、[UC-27 #147](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/147)、[UC-28 #148](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/148)、[用例总图 #149](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/149) |
+| 分析模型 | [CL-01 #150](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/150)、[CL-04 #151](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/151)、[SQ-10 #152](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/152)、[SQ-11 #153](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/153)、[SQ-12 #154](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/154)、[ST-05 #155](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/155) |
+| 数据库设计 | [账号与课程关系 #156](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/156)、[ER 总图 #157](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/157) |
+
+总类图 CL-04 引用 CL-01 的图源。复绘时应使用同一轮的 CL-01，合入时先处理 CL-01，再处理 CL-04。图件齐备后再合入规约与追溯。
+
 **变更理由**　原有用例从已登录且拥有课程资格开始。首次使用、跨班复用账号、重置和换绑需要明确谁可以执行、凭据何时失效以及失败后保留什么数据。
 
 | 文档与版本 | 修订内容与影响 |
