@@ -1,0 +1,52 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam dpi 192
+hide footbox
+title SQ-12 绑定或更换邮箱（UC-28）
+actor 课程成员 as U
+boundary 个人中心 as P
+control 认证服务 as S
+entity 账号 as A
+entity 邮箱验证请求 as V
+participant 邮件服务 as M
+== 发起验证 ==
+U -> P: 填写目标邮箱与当前密码
+P -> S: 申请验证码
+S -> A: 核对普通会话、本人及原密码
+break 凭据不符或发送过频
+  S --> P: 拒绝发送，保留原绑定
+end
+S -> V: 作废旧请求，保存新请求与摘要
+S -> M: 事务外发送一次性验证码
+break 投递失败或未确认受理
+  S -> V: 标记不可验证
+  S --> P: 提示重试，保留原地址
+end
+M --> S: 邮件服务已受理
+S -> V: 仅对最新且有效的请求标记受理
+break 请求已被替换或已到期
+  S --> P: 拒绝旧请求，提示重新申请
+end
+S --> P: 返回请求编号与到期时间
+== 确认地址 ==
+U -> P: 输入收到的验证码
+P -> S: 提交请求编号、目标地址与验证码
+group 同一事务，按账号和请求加锁
+  S -> V: 核对本人、目标地址、受理状态、时限及剩余次数
+  alt 归属或地址不符、未受理、到期、已消费或已失效
+    S --> P: 拒绝确认，保留原地址
+  else 验证码不符
+    S -> V: 记录失败次数，达到上限即失效
+    S --> P: 提示重试或重新申请
+  else 校验通过
+    S -> V: 记录消费时间
+    S -> A: 写入已验证邮箱和验证时间
+  end
+end
+opt 事务成功且本次完成绑定
+  S --> P: 返回已验证地址
+  P --> U: 刷新个人资料
+end
+@enduml
