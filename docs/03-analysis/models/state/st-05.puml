@@ -1,0 +1,48 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontSize 14
+}
+skinparam ArrowColor #000000
+skinparam ArrowFontColor #000000
+hide empty description
+
+title ST-05 会话状态图（UC-25、UC-26、UC-27）
+
+state "未登录" as Off
+state "受限会话" as Limited {
+  Limited : 仅可查会话、改密或退出
+  Limited : 改密失败 [G4] / 保持受限
+}
+state "普通会话" as Normal {
+  Normal : 按课程与资源核对权限
+  Normal : 本人改密 [G3] / 轮换会话
+}
+state "会话失效" as Invalid
+
+[*] --> Off
+Off --> Limited : 临时密码登录 [G1]
+Off --> Normal : 本人密码登录 [G2]
+Limited -right-> Normal : 改密成功 [G3]\n撤销旧会话并签发新会话
+Limited --> Invalid : 退出或失效 [G5]
+Normal --> Invalid : 退出或失效 [G5]
+Invalid --> [*]
+
+legend bottom
+  == 守卫条件 ==
+  G1 账号启用、凭据有效且要求首次改密
+  G2 账号启用、凭据有效且无需首次改密
+  G3 当前密码正确、新密码有效且事务成功
+  G4 凭据校验或改密事务失败
+  G5 主动退出、到期或教师重置成功
+
+  == 业务属性与规则 ==
+  改密或重置撤销该账号的全部旧会话。
+  受限会话直访作业返回 403。
+  已失效的凭证访问受保护资源返回 401。
+end legend
+
+@enduml
