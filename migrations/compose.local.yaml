@@ -1,0 +1,5 @@
+# Optional override for connecting host-side Go and PostgreSQL clients.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${PGPORT:-15432}:5432"
