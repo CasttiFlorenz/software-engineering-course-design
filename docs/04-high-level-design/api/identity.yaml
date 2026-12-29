@@ -178,7 +178,7 @@ paths:
       - 账号与课程成员
       summary: 修改本人密码
       operationId: changePassword
-      description: UC-27。核验当前密码，普通改密另验原邮箱码。撤销全部旧会话和验证码。首次或人工重置后转待绑受限会话，普通改密后签发新普通会话。
+      description: UC-27。核验当前密码，普通改密另验原邮箱码。撤销全部旧会话和验证码。首次改密或使用教师重发的临时密码改密后转待绑受限会话，普通改密后签发新普通会话。
       requestBody:
         required: true
         content:
@@ -454,7 +454,7 @@ paths:
       - 账号与课程成员
       summary: 重置临时密码
       operationId: resetTemporaryPassword
-      description: UC-26。仅本课教师为核实身份的本课有效、未完成激活且无已验证邮箱的学生重发。锁内复核后撤销会话及验证码，仅展示一次临时密码。失邮和非学生由维护员线下核验处理。
+      description: UC-26。仅本课教师为核实身份的本课有效、未完成激活且无已验证邮箱的学生重发。锁内复核后撤销会话及验证码，仅展示一次临时密码。
       responses:
         '200':
           description: 操作成功。

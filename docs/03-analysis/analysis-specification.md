@@ -4,7 +4,7 @@
 
 本版依据 [SRS v1.2](../02-requirements/SRS.md) 和[分析建模计划](analysis-plan.md)修订分析模型，具体元素见[分析模型追溯矩阵](analysis-traceability.md)。
 
-[#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 在 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的基础上调整账号激活与凭据恢复规则。CL-01 和总类图描述对象职责，SQ-10 至 SQ-13 说明交互，ST-05 描述权限阶段。下表保留原阶段分工。
+[#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 在 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的基础上调整账号激活与密码找回规则。CL-01 和总类图描述对象职责，SQ-10 至 SQ-13 说明交互，ST-05 描述权限阶段。下表保留原阶段分工。
 
 ## 1. 本周分工与提交
 
@@ -47,7 +47,7 @@
 
 一个账号可对应零至多条课程成员关系，每条关系只属于一个账号和一门课程。同一账号在同一课程至多一条关系。教师将已在甲班的学生加入乙班时，系统复用账号，在乙班单独记录角色。移出乙班后，甲班资格和乙班历史作品均保留。
 
-账号拥有零至多个会话及邮箱验证请求。会话决定当前允许的操作，成员关系决定可访问的课程。账号激活阶段 `activation_state` 分为待改密 `must_change`、待绑 `pending_email` 和已激活 `active`。人工恢复后即使保留原邮箱，也不得据此恢复普通权限。
+账号拥有零至多个会话及邮箱验证请求。会话决定当前允许的操作，成员关系决定可访问的课程。账号激活阶段 `activation_state` 分为待改密 `must_change`、待绑 `pending_email` 和已激活 `active`。
 
 邮箱验证请求通过 `group_id`（UUID）区分同一次操作，按 `purpose` 区分激活 `activate`、普通改密 `change_password`、换绑旧址 `change_old`、换绑新址 `change_new` 和找回 `recover`。换绑的两个请求同组且用途不同。不同账号、请求组或用途的验证码不能混用。
 
@@ -263,17 +263,17 @@
 
 <a id="sq-10"></a>
 
-### SQ-10 课程成员维护与人工恢复
+### SQ-10 课程成员维护与临时密码重发
 
 - **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)（待评审）
 - **依据** [UC-24](../02-requirements/SRS.md#uc-24)、[UC-26](../02-requirements/SRS.md#uc-26) / IT-12
 - **图件** [PlantUML](models/sequence/sq-10.puml) / [PNG](models/sequence/sq-10.png)
 
-![SQ-10 课程成员维护与人工恢复](models/sequence/sq-10.png)
+![SQ-10 课程成员维护与临时密码重发](models/sequence/sq-10.png)
 
 教师从成员页录入或移除本课学生，逐行核对名单的缺项、重复与同号姓名冲突。新账号与课程关系一同写入，已有账号只增补关系。移除只停用本课资格。新建或重发的临时密码只在该次响应展示。
 
-本课有效学生未激活且未绑定邮箱时，教师可复核资格并重发临时密码。已绑定邮箱丢失或非学生需要人工恢复时，由维护员核验身份并记录依据。锁内复核失败不更改原账号。成功时设置待改密，撤销全部会话和验证码。保留原邮箱直至重新验证目标地址，恢复期间不允许使用原邮箱自助找回。追溯为 [US-26](../01-research/user-stories.md#us-26) → [FR-26](../02-requirements/SRS.md#fr-26) → [UC-26](../02-requirements/SRS.md#uc-26) → 复核授权与恢复资格。
+本课有效学生未激活且未绑定邮箱时，教师可复核资格并重发临时密码。锁内复核失败不更改原账号。成功时设置待改密，撤销全部会话和验证码。追溯为 [US-26](../01-research/user-stories.md#us-26) → [FR-26](../02-requirements/SRS.md#fr-26) → [UC-26](../02-requirements/SRS.md#uc-26) → 复核教师授权与重发资格。
 
 <a id="sq-11"></a>
 
@@ -319,7 +319,7 @@
 
 登录页仅要求输入登录名。无论账号不存在、未激活、被停用、受限频或投递失败，申请接口均返回相同的 202 响应。仅启用、已激活且满足发送条件的账号向其已验证邮箱发送找回码，页面不显示该地址。
 
-确认时提交登录名、找回码和新密码。锁内复核账号状态及绑定地址，核对最新请求和新密码规则。校验通过后更新密码、一次消费找回码、撤销所有会话与其他验证码，要求重新登录。失败不改密码，错码计次。未激活丢密或无法访问邮箱时，按 [SQ-10](#sq-10) 处理。
+确认时提交登录名、找回码和新密码。锁内复核账号状态及绑定地址，核对最新请求和新密码规则。校验通过后更新密码、一次消费找回码、撤销所有会话与其他验证码，要求重新登录。失败不改密码，错码计次。未激活学生忘记密码时，按 [SQ-10](#sq-10) 处理。
 
 [US-29](../01-research/user-stories.md#us-29) → [FR-29](../02-requirements/SRS.md#fr-29) → [UC-29](../02-requirements/SRS.md#uc-29) → 账号.找回密码。检查统一响应、跨用途拒绝、并发单次消费和旧会话失效。
 
@@ -398,7 +398,7 @@
 ![ST-05 会话状态图](models/state/st-05.png)
 
 - **对象与初始状态** 用户从未登录开始，凭据有效且账号启用后，按账号激活阶段签发对应权限的会话。
-- **关键转换** 首次改密成功后仍受限，邮箱验证通过后才签发普通会话。个人中心改密成功轮换普通会话。退出或到期终止当前会话。找回密码和人工恢复均使全部旧会话、验证码失效。
+- **关键转换** 首次改密成功后仍受限，邮箱验证通过后才签发普通会话。个人中心改密成功轮换普通会话。退出或到期终止当前会话。找回密码和教师重发临时密码均使全部旧会话、验证码失效。
 - **访问边界** 两类受限会话均可查询会话或退出。待改密仅额外允许首次改密，待绑仅额外允许发起与确认邮箱激活。直访课程业务返回 403，失效会话重放返回 401。
 
 [US-25](../01-research/user-stories.md#us-25) → [FR-25](../02-requirements/SRS.md#fr-25) → [UC-25](../02-requirements/SRS.md#uc-25) → 受限、普通与失效状态。[SQ-11](#sq-11) 给出改密事务与退出交互。

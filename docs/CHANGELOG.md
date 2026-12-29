@@ -11,7 +11,7 @@
 | 提交物 | 版本变化 | 调整与验证 |
 | --- | --- | --- |
 | [用户故事](01-research/user-stories.md)、[SRS](02-requirements/SRS.md)、[需求追溯](02-requirements/requirements-traceability.md) | v1.1 → v1.2 | 调整 UC-25 至 UC-28，增加 UC-29 和对应故事、功能与图件。检查已激活账号必有验证邮箱，未激活者不能读课程。 |
-| [分析规约](03-analysis/analysis-specification.md)、[分析追溯](03-analysis/analysis-traceability.md) | v1.1 → v1.2 | 更新总类图、CL-01、SQ-10 至 SQ-12，增加 SQ-13、ST-05。核对验证码用途、状态迁移和人工恢复边界。 |
+| [分析规约](03-analysis/analysis-specification.md)、[分析追溯](03-analysis/analysis-traceability.md) | v1.1 → v1.2 | 更新总类图、CL-01、SQ-10 至 SQ-12，增加 SQ-13、ST-05。核对验证码用途、状态迁移和临时密码重发权限。 |
 | [概要设计](04-high-level-design/high-level-design.md)及[接口](04-high-level-design/api/identity.yaml) | v1.1 → v1.2，OpenAPI 0.2.0 → 0.3.0 | 调整总 ER 图、身份数据模型和会话响应，新增找回申请与确认接口。验证字段、引用及操作编号。 |
 | [详细设计](05-detailed-design/detailed-design.md)、[测试计划](05-detailed-design/test-plan.md) | v1.2 → v1.3 | 规定受限会话、锁后取时、换绑双码和旧凭据撤销。按 AT-01、IT-01、IT-12、IT-13 检查正常、失败、重放和并发路径。 |
 

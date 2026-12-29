@@ -31,7 +31,7 @@
 | [US-23 查看作品版本差异](#us-23) | 获授权助教 | [R10](stories/sources/R10.md) |
 | [US-24 维护课程成员](#us-24) | 教师 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
 | [US-25 登录与退出](#us-25) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
-| [US-26 人工恢复账号](#us-26) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+| [US-26 重发临时密码](#us-26) | 教师 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
 | [US-27 修改本人密码](#us-27) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
 | [US-28 绑定或更换邮箱](#us-28) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
 | [US-29 忘记密码](#us-29) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
@@ -339,13 +339,13 @@
 
 <a id="us-26"></a>
 
-## US-26 人工恢复账号
+## US-26 重发临时密码
 
-作为课程成员，我希望在激活前丢失密码或无法使用原邮箱时，经身份核验恢复账号。
+作为教师，我希望为尚未激活的本课学生重发临时密码，帮助其完成激活。
 
-- **Given** 我在激活前忘记密码，或已无法接收原邮箱邮件。
-- **When** 我按身份和账号状态向本课教师或维护员申请帮助。
-- **Then** 本课教师只能为尚未激活且无已验证邮箱的有效学生重发临时密码。其他人工恢复由维护员核验并留痕。办结后我必须重新设密、验证邮箱。
+- **Given** 学生在本课有效，尚未激活且没有已验证邮箱。
+- **When** 我核对学生身份并申请重发临时密码。
+- **Then** 系统仅展示一次新临时密码，撤销旧会话和待验证请求。学生重新设密并验证邮箱后才能访问课程。
 
 来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。
 
