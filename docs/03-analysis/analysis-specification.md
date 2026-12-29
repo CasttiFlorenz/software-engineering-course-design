@@ -1,10 +1,10 @@
 # 研改 - 需求分析规约
 
-**版本** v1.1 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
+**版本** v1.2 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
 
-本版依据 [SRS v1.1](../02-requirements/SRS.md) 和[分析建模计划](analysis-plan.md)修订分析模型，具体元素见[分析模型追溯矩阵](analysis-traceability.md)。
+本版依据 [SRS v1.2](../02-requirements/SRS.md) 和[分析建模计划](analysis-plan.md)修订分析模型，具体元素见[分析模型追溯矩阵](analysis-traceability.md)。
 
-[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 由赵睿妍负责文档 PR，赵晨瑞评审。为核对课程资格和账号生命周期，本稿在 CL-01 及引用它的总类图中补充账号、会话和邮箱验证请求，并用 SQ-10 至 SQ-12 与 ST-05 说明交互和状态。图件拆分待评审。下表保留原阶段分工。
+[#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 在 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的基础上调整账号激活与凭据恢复规则。CL-01 和总类图描述对象职责，SQ-10 至 SQ-13 说明交互，ST-05 描述权限阶段。下表保留原阶段分工。
 
 ## 1. 本周分工与提交
 
@@ -33,7 +33,7 @@
 ### CL-01 课程、作业与评价规则
 
 - **负责人** 赵睿妍
-- **依据** [UC-01](../02-requirements/SRS.md#uc-01)、[UC-02](../02-requirements/SRS.md#uc-02)、[UC-03](../02-requirements/SRS.md#uc-03) 及 [UC-24 至 UC-28](../02-requirements/SRS.md#uc-24)
+- **依据** [UC-01](../02-requirements/SRS.md#uc-01)、[UC-02](../02-requirements/SRS.md#uc-02)、[UC-03](../02-requirements/SRS.md#uc-03) 及 [UC-24 至 UC-29](../02-requirements/SRS.md#uc-24)
 - **图件** [PlantUML](models/classes/class-cl-01.puml) / [PNG](models/classes/class-cl-01.png)
 
 ![CL-01 模型图](models/classes/class-cl-01.png)
@@ -47,7 +47,9 @@
 
 一个账号可对应零至多条课程成员关系，每条关系只属于一个账号和一门课程。同一账号在同一课程至多一条关系。教师将已在甲班的学生加入乙班时，系统复用账号，在乙班单独记录角色。移出乙班后，甲班资格和乙班历史作品均保留。
 
-账号拥有零至多个会话及邮箱验证请求，每个会话或请求只属于一个账号。会话决定当前允许的操作，成员关系决定可以访问的课程。已验证邮箱是账号的可选属性，待验证目标只保存在验证请求中。重置临时密码及修改本人密码均撤销该账号的旧会话。
+账号拥有零至多个会话及邮箱验证请求。会话决定当前允许的操作，成员关系决定可访问的课程。账号激活阶段 `activation_state` 分为待改密 `must_change`、待绑 `pending_email` 和已激活 `active`。人工恢复后即使保留原邮箱，也不得据此恢复普通权限。
+
+邮箱验证请求通过 `group_id`（UUID）区分同一次操作，按 `purpose` 区分激活 `activate`、普通改密 `change_password`、换绑旧址 `change_old`、换绑新址 `change_new` 和找回 `recover`。换绑的两个请求同组且用途不同。不同账号、请求组或用途的验证码不能混用。
 
 [US-24](../01-research/user-stories.md#us-24) → [FR-24](../02-requirements/SRS.md#fr-24) → [UC-24](../02-requirements/SRS.md#uc-24) → 课程成员.停用本课资格。其余映射见[账号与成员追溯](analysis-traceability.md#uc-25-models)。
 
@@ -98,9 +100,9 @@
 | --- | --- | --- | --- |
 | 赵睿妍 | 课程 | 汇集本班成员和作业，核对成员资格。 | 课程成员提供身份、角色和有效状态；作业提供本班发布的任务。 |
 | 赵睿妍 | 课程成员 | 记录账号在课程内的角色及有效状态，供业务操作核对资格。 | 课程确定所属班级；作业、提交记录和作业问答区核对各自的权限及归属。 |
-| 待确认（[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)） | 账号 | 用文本学号或工号唯一识别本人，保留验证邮箱和首次改密状态，校验及更新凭据。 | 课程成员记录各班角色，会话随改密撤销，邮箱验证请求确认新地址。 |
-| 待确认（[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)） | 会话 | 记录受限状态、到期及撤销时间，判断本次请求能否继续。 | 账号签发或撤销会话，业务入口按请求操作核验。 |
-| 待确认（[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)） | 邮箱验证请求 | 保存目标、受理状态、期限和失败次数，最多消费一次。 | 账号确定本人身份，邮件服务返回受理结果。 |
+| [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) | 账号 | 用文本学号或工号唯一识别本人，维护激活阶段与已验证邮箱，校验及更新凭据。 | 课程成员记录各班角色，会话随改密撤销，邮箱验证请求确认新地址。 |
+| [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) | 会话 | 区分待改密、待绑与普通权限，记录签发、到期及撤销时间，判断本次请求能否继续。 | 账号签发或撤销会话，业务入口按请求操作核验。 |
+| [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) | 邮箱验证请求 | 保存用途、请求组、目标、受理状态、期限和失败次数，最多消费一次。 | 账号确定本人身份，邮件服务返回受理结果。 |
 | 赵睿妍 | 作业 | 管理草稿与发布状态，发布首版或更正要求，维护当前版本及发布记录。 | 课程成员提供操作者资格；作业要求版本校验内容及时间；互评配置提供已引用的评价口径。 |
 | 赵睿妍 | 作业要求版本 | 校验必填信息和首发截止时间，保留本版内容、操作者、时间及更正摘要。 | 作业管理当前版本和历史；课程成员提供创建者；评价维度保存本版评阅标准。 |
 | 赵睿妍 | 评价维度 | 描述本版评阅口径及顺序，供互评固定引用。 | 作业要求版本保存本版快照；互评配置固定本轮维度；评阅意见引用所选维度。 |
@@ -261,29 +263,31 @@
 
 <a id="sq-10"></a>
 
-### SQ-10 课程成员维护与临时密码重置
+### SQ-10 课程成员维护与人工恢复
 
-- **变更依据** [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)（新增图件，待评审）
+- **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)（待评审）
 - **依据** [UC-24](../02-requirements/SRS.md#uc-24)、[UC-26](../02-requirements/SRS.md#uc-26) / IT-12
 - **图件** [PlantUML](models/sequence/sq-10.puml) / [PNG](models/sequence/sq-10.png)
 
-![SQ-10 课程成员维护与临时密码重置](models/sequence/sq-10.png)
+![SQ-10 课程成员维护与人工恢复](models/sequence/sq-10.png)
 
-教师从成员页发起录入、重置或移除。三个分段为独立操作，每次均核对本课程的有效教师资格。导入时按行检查缺项、重复和同号姓名冲突。有效的新账号与本课关系一同写入，旧账号只增加缺少的关系。仅新建或成功重置的临时密码可在该次响应中展示。
+教师从成员页录入或移除本课学生，逐行核对名单的缺项、重复与同号姓名冲突。新账号与课程关系一同写入，已有账号只增补关系。移除只停用本课资格。新建或重发的临时密码只在该次响应展示。
 
-重置时先核对本班有效学生，再锁定账号复查绑定状态。已绑定则拒绝重置，原凭据和会话不变。重置成功后撤销旧会话和待确认的邮箱验证请求。移除只停用本课成员关系。追溯为 [US-26](../01-research/user-stories.md#us-26) → [FR-26](../02-requirements/SRS.md#fr-26) → [UC-26](../02-requirements/SRS.md#uc-26) → 锁内核对邮箱和撤销旧会话。
+本课有效学生未激活且未绑定邮箱时，教师可复核资格并重发临时密码。已绑定邮箱丢失或非学生需要人工恢复时，由维护员核验身份并记录依据。锁内复核失败不更改原账号。成功时设置待改密，撤销全部会话和验证码。保留原邮箱直至重新验证目标地址，恢复期间不允许使用原邮箱自助找回。追溯为 [US-26](../01-research/user-stories.md#us-26) → [FR-26](../02-requirements/SRS.md#fr-26) → [UC-26](../02-requirements/SRS.md#uc-26) → 复核授权与恢复资格。
 
 <a id="sq-11"></a>
 
 ### SQ-11 首次登录、改密与退出
 
-- **变更依据** [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)（新增图件，待评审）
+- **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)（待评审）
 - **依据** [UC-25](../02-requirements/SRS.md#uc-25)、[UC-27](../02-requirements/SRS.md#uc-27) / IT-01、IT-12
 - **图件** [PlantUML](models/sequence/sq-11.puml) / [PNG](models/sequence/sq-11.png)
 
 ![SQ-11 首次登录、改密与退出](models/sequence/sq-11.png)
 
-认证服务验证账号状态与凭据。受限会话只能查会话、改密或退出，直接访问业务接口同样被拒绝。改密操作可从首次改密页或个人中心发起。重新核对当前凭据后，更新密码、清除首次标记、撤销旧会话及签发新会话一同提交。失败保留原状态。退出后服务端凭证失效，浏览器清空缓存。
+首次登录仅获待改密权限。验证当前密码并设置新密码后，轮换至待绑会话。既有已改密但未绑邮箱的账号登录后直接进入待绑阶段。两者均须完成 SQ-12 才可使用课程功能。
+
+已激活用户主动改密时，同时核对当前密码、新密码规则和已验证邮箱收到的改密验证码。校验通过后，消费验证码、更新密码、撤销旧会话和剩余验证码、签发新普通会话必须一起提交。失败时原密码与权限不变。退出时撤销当前会话并清空浏览器中的个人资料。
 
 [US-27](../01-research/user-stories.md#us-27) → [FR-27](../02-requirements/SRS.md#fr-27) → [UC-27](../02-requirements/SRS.md#uc-27) → 认证服务轮换会话。用旧标签页重放验证 [NFC-02](../02-requirements/SRS.md#nfc-02)。
 
@@ -291,15 +295,33 @@
 
 ### SQ-12 绑定或更换邮箱
 
-- **变更依据** [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)（新增图件，待评审）
+- **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)（待评审）
 - **依据** [UC-28](../02-requirements/SRS.md#uc-28) / IT-13
 - **图件** [PlantUML](models/sequence/sq-12.puml) / [PNG](models/sequence/sq-12.png)
 
 ![SQ-12 绑定或更换邮箱](models/sequence/sq-12.png)
 
-用户在个人中心填写原密码和目标地址。认证服务检查普通会话、密码和发送间隔，保存新验证请求后在事务外调用邮件服务。投递未受理时停止本次流程。确认地址时锁定账号和请求，再次检查归属、目标、受理、到期、失败次数以及消费状态。错码时更新失败次数，达到上限后请求失效。仅当消费和更新邮箱一起提交成功，个人中心才展示新地址。
+待绑用户核验当前密码并验证目标邮箱。已激活用户换绑时核验当前密码，同时向旧、新邮箱发码。发送前校验权限和频率。限频时保留原有效请求，允许继续输入。新请求建立后，任一投递失败则本组失效，原地址与权限不变。
+
+确认时锁定账号和请求，重新读取当前时间，逐项核对归属、用途、组号、目标、受理状态、次数及期限。恰好到期即拒绝，错码计次，耗尽作废。换绑必须同时通过两项验证。消费整组、写入邮箱与验证时间、更新激活阶段在同一事务中完成。失败后显示原因与重试入口。
 
 [US-28](../01-research/user-stories.md#us-28) → [FR-28](../02-requirements/SRS.md#fr-28) → [UC-28](../02-requirements/SRS.md#uc-28) → 邮箱验证请求.校验并消费。用双会话并发确认检查只有一次成功。
+
+<a id="sq-13"></a>
+
+### SQ-13 忘记密码
+
+- **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)
+- **依据** [UC-29](../02-requirements/SRS.md#uc-29) / AT-01、IT-13
+- **图件** [PlantUML](models/sequence/sq-13.puml) / [PNG](models/sequence/sq-13.png)
+
+![SQ-13 忘记密码](models/sequence/sq-13.png)
+
+登录页仅要求输入登录名。无论账号不存在、未激活、被停用、受限频或投递失败，申请接口均返回相同的 202 响应。仅启用、已激活且满足发送条件的账号向其已验证邮箱发送找回码，页面不显示该地址。
+
+确认时提交登录名、找回码和新密码。锁内复核账号状态及绑定地址，核对最新请求和新密码规则。校验通过后更新密码、一次消费找回码、撤销所有会话与其他验证码，要求重新登录。失败不改密码，错码计次。未激活丢密或无法访问邮箱时，按 [SQ-10](#sq-10) 处理。
+
+[US-29](../01-research/user-stories.md#us-29) → [FR-29](../02-requirements/SRS.md#fr-29) → [UC-29](../02-requirements/SRS.md#uc-29) → 账号.找回密码。检查统一响应、跨用途拒绝、并发单次消费和旧会话失效。
 
 ## 4. 状态图
 
@@ -369,21 +391,21 @@
 
 ### ST-05 会话状态图
 
-- **变更依据** [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)（新增图件，待评审）
-- **依据** [UC-25](../02-requirements/SRS.md#uc-25)、[UC-26](../02-requirements/SRS.md#uc-26)、[UC-27](../02-requirements/SRS.md#uc-27) / IT-01、IT-12
+- **变更依据** [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)（待评审）
+- **依据** [UC-25](../02-requirements/SRS.md#uc-25)、[UC-26](../02-requirements/SRS.md#uc-26)、[UC-27](../02-requirements/SRS.md#uc-27)、[UC-28](../02-requirements/SRS.md#uc-28)、[UC-29](../02-requirements/SRS.md#uc-29) / AT-01、IT-01、IT-12、IT-13
 - **图件** [PlantUML](models/state/st-05.puml) / [PNG](models/state/st-05.png)
 
 ![ST-05 会话状态图](models/state/st-05.png)
 
-- **对象与初始状态** 从用户未登录开始，认证失败时保持未登录。临时密码认证通过后进入受限会话（G1），使用本人密码且无需首次改密时进入普通会话（G2）。
-- **关键转换** 改密成功（G3）时撤销全部旧会话并签发普通会话。校验或写入失败（G4）时保留原凭据和会话限制。退出、到期或教师成功重置（G5）会终止当前会话。
-- **访问边界** 受限会话只可查询会话、改密或退出，直访作业返回 403。重放已失效的令牌访问受保护资源返回 401。
+- **对象与初始状态** 用户从未登录开始，凭据有效且账号启用后，按账号激活阶段签发对应权限的会话。
+- **关键转换** 首次改密成功后仍受限，邮箱验证通过后才签发普通会话。个人中心改密成功轮换普通会话。退出或到期终止当前会话。找回密码和人工恢复均使全部旧会话、验证码失效。
+- **访问边界** 两类受限会话均可查询会话或退出。待改密仅额外允许首次改密，待绑仅额外允许发起与确认邮箱激活。直访课程业务返回 403，失效会话重放返回 401。
 
 [US-25](../01-research/user-stories.md#us-25) → [FR-25](../02-requirements/SRS.md#fr-25) → [UC-25](../02-requirements/SRS.md#uc-25) → 受限、普通与失效状态。[SQ-11](#sq-11) 给出改密事务与退出交互。
 
 ## 5. 联合核对与评审
 
-下表保留原阶段评审记录。[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 变更涉及的 CL-01、总类图、SQ-10 至 SQ-12 与 ST-05 待分别评审。
+下表保留原阶段评审记录。[#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 涉及的 CL-01、总类图、SQ-10 至 SQ-13 与 ST-05 均待评审。
 
 类图组确认共有类命名和多重性。全组沿交稿封存、互评发布、漏评补派和修订验收核对三类图的一致性。确认矩阵能从用户故事跳转到 SRS 和模型说明，图源与 PNG 一致。
 
