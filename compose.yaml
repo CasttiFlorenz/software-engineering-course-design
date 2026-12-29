@@ -16,8 +16,20 @@ services:
 
   api:
     build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-yangai}
+      PGUSER: ${POSTGRES_USER:-yangai}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+      PGSSLMODE: disable
+      STORAGE_DIR: /data/files
+    volumes:
+      - private_files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -38,3 +50,4 @@ services:
 
 volumes:
   postgres_data:
+  private_files:

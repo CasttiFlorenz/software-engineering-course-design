@@ -15,6 +15,58 @@ import (
 //go:embed *.up.sql
 var scripts embed.FS
 
+func readScript(name string) (version, sql, checksum string, err error) {
+	data, err := scripts.ReadFile(name)
+	if err != nil {
+		return "", "", "", err
+	}
+	version, _, _ = strings.Cut(name, "_")
+	// Git may check out the same script as CRLF on Windows and LF in CI.
+	sql = strings.ReplaceAll(string(data), "\r\n", "\n")
+	return version, sql, fmt.Sprintf("%x", sha256.Sum256([]byte(sql))), nil
+}
+
+// Verify checks the ledger without applying or repairing migrations.
+func Verify(ctx context.Context, conn *pgx.Conn) error {
+	rows, err := conn.Query(ctx, "SELECT version, checksum FROM schema_migrations")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	applied := make(map[string]string)
+	for rows.Next() {
+		var version, checksum string
+		if err := rows.Scan(&version, &checksum); err != nil {
+			return err
+		}
+		applied[version] = checksum
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	return verifyLedger(applied)
+}
+
+func verifyLedger(applied map[string]string) error {
+	entries, err := scripts.ReadDir(".")
+	if err != nil {
+		return err
+	}
+	if len(applied) != len(entries) {
+		return errors.New("数据库迁移版本与服务版本不匹配")
+	}
+	for _, entry := range entries {
+		version, _, checksum, err := readScript(entry.Name())
+		if err != nil {
+			return err
+		}
+		if applied[version] != checksum {
+			return fmt.Errorf("数据库迁移 %s 缺失或校验失败", version)
+		}
+	}
+	return nil
+}
+
 // Apply runs the scripts and records their versions in the same transaction.
 func Apply(ctx context.Context, tx pgx.Tx) error {
 	// Serialize concurrent initializations, including creation of the ledger.
@@ -33,14 +85,10 @@ func Apply(ctx context.Context, tx pgx.Tx) error {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		version, _, _ := strings.Cut(name, "_")
-		data, err := scripts.ReadFile(name)
+		version, sql, checksum, err := readScript(name)
 		if err != nil {
 			return err
 		}
-		// Git may check out the same script as CRLF on Windows and LF in CI.
-		sql := strings.ReplaceAll(string(data), "\r\n", "\n")
-		checksum := fmt.Sprintf("%x", sha256.Sum256([]byte(sql)))
 		var previous string
 		err = tx.QueryRow(ctx, "SELECT checksum FROM schema_migrations WHERE version=$1", version).Scan(&previous)
 		switch {
