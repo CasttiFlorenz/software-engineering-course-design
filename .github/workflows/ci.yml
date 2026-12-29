@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -10,18 +10,36 @@ permissions:
 
 jobs:
   go:
+    name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'branch-go' || 'go' }}
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: false
-      - run: go test ./...
+      - name: Unit tests and coverage
+        run: |
+          go test -count=1 -v -coverprofile=coverage.out ./... | tee unit.log
+          grep -q '^--- PASS:' unit.log
+          go tool cover -func=coverage.out | tee coverage.txt
+          go tool cover -html=coverage.out -o coverage.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-coverage
+          path: |
+            unit.log
+            coverage.*
       - run: go vet ./...
       - run: go build ./...
 
   web:
+    name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'branch-web' || 'web' }}
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,18 +55,64 @@ jobs:
       - run: npm run build
 
   compose:
+    name: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && 'branch-compose' || 'compose' }}
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
+      COMPOSE_PROJECT_NAME: yangai-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_DB: yangai_test
       POSTGRES_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose config --quiet
-      - run: docker compose up --build --wait --wait-timeout 120
-      - run: |
-          curl --fail --silent http://127.0.0.1:8080/ | grep -F '<title>研改</title>'
-          curl --fail --silent http://127.0.0.1:8080/healthz | grep -F '{"status":"ok"}'
-          docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT 1"' | grep -x 1
-      - if: failure()
-        run: docker compose logs --no-color
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Validate missing configuration
+        shell: bash
+        run: |
+          if POSTGRES_PASSWORD='' docker compose config --quiet 2>config.log; then exit 1; fi
+          grep -F POSTGRES_PASSWORD config.log
+      - name: Build and start on empty volumes
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+      - name: Verify migrations and PostgreSQL integration
+        shell: bash
+        run: |
+          docker compose exec -T api db migrate
+          CGO_ENABLED=0 go test -c ./cmd/db -o /tmp/db.test
+          docker compose cp /tmp/db.test db:/tmp/db.test
+          docker compose exec -T db mkdir -p /tmp/src/cmd/db
+          docker compose cp migrations db:/tmp/src/migrations
+          docker compose exec -T -w /tmp/src/cmd/db -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
+            export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
+            exec /tmp/db.test -test.v -test.run "^TestPostgres$"
+          ' | tee postgres.log
+          grep -F -- '--- PASS: TestPostgres (' postgres.log
+      - name: Verify web, liveness and database recovery
+        shell: bash
+        run: |
+          url=http://127.0.0.1:8080
+          homepage() { curl -fsS "$url/" | grep -F '<title>研改</title>'; }
+          ready() { curl -fsS --retry 10 --retry-delay 2 "$url/readyz" | grep -F '{"status":"ok"}'; }
+          homepage
+          ready
+          docker compose stop db
+          curl -fsS "$url/healthz" | grep -F '{"status":"ok"}'
+          test "$(curl -sS -o response.json -w '%{http_code}' "$url/readyz")" = 503
+          grep -F 'unavailable' response.json
+          docker compose start db
+          ready
+          homepage
       - if: always()
-        run: docker compose down --volumes
+        run: docker compose logs --no-color api web > startup.log
+      - if: always()
+        run: docker compose down --volumes --remove-orphans
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-results
+          path: |
+            postgres.log
+            startup.log

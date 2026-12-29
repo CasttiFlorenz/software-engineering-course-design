@@ -13,7 +13,7 @@
 
 ## 正式文档
 
-[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的账号规则已获[审批](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142#issuecomment-8092002705)。下表 v1.1 为待评审稿，合入前仍以 v1.0 为基线。见[变更范围](CHANGELOG.md#account-rules)。
+[#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) 的账号规则已获[审批](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142#issuecomment-8092002705)。详细设计和测试计划在 v1.1 基础上增加 [v1.2 环境与 CI 修订](CHANGELOG.md#ci-readiness)，评审通过并合入后生效。见[变更范围](CHANGELOG.md#account-rules)。
 
 | 文档 | 当前版本 | 状态 |
 | --- | --- | --- |
@@ -24,8 +24,8 @@
 | [分析模型追溯矩阵](03-analysis/analysis-traceability.md) | v1.1 | 待文档评审 |
 | [概要设计规约](04-high-level-design/high-level-design.md) | v1.1 | 待文档评审 |
 | [架构决策记录（ADR）](04-high-level-design/architecture-decisions.md) | v1.0 | 定稿 |
-| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.1 | 待文档评审，待课程签字 |
-| [测试计划](05-detailed-design/test-plan.md) | v1.1 | 待文档评审，待执行 |
+| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.2 | 待文档评审，待课程签字 |
+| [测试计划](05-detailed-design/test-plan.md) | v1.2 | 待文档评审，待执行 |
 
 定稿标识对应本文档的内容基线，不代表软件发布或未决事项已获批准。图源和 PNG 随引用规约管理。需求与设计不同步时先登记差异，不自行改变业务规则。
 

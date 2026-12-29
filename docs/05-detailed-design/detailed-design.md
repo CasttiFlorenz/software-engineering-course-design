@@ -1,6 +1,6 @@
 # 研改 - 详细设计规约与迭代计划
 
-**版本** v1.1 | **状态** 待文档评审，待课程签字 | [变更记录](../CHANGELOG.md#account-rules)
+**版本** v1.2 | **状态** 待文档评审，待课程签字 | [变更记录](../CHANGELOG.md#ci-readiness)
 
 本规约分为构件设计、部署设计、迭代计划与验收标准三章。
 
@@ -728,20 +728,20 @@ Reassign(slotID, expectedTaskID, deadline)
 
 ![图 1 研改客户端、单机服务器、容器网络与邮件服务](deployment/deployment.png)
 
-Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问地址。Nginx 对前端路由回退到 index.html，将 /api/ 和 /healthz 转发到 api:8080。浏览器不直接连接数据库或挂载作品卷。
+Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问地址。Nginx 对前端路由回退到 index.html，将 /api/、/healthz 和 /readyz 转发到 api:8080。浏览器不直接连接数据库或挂载作品卷。
 
 | 路径 | 协议与地址 | 边界和故障处理 |
 | --- | --- | --- |
 | 浏览器 → Web | 默认 HTTP 127.0.0.1:8080 映射至 web:80 | 默认仅本机访问。局域网演示时显式绑定指定网卡，限制入站来源，使用虚构数据。图中客户端是逻辑角色，可与服务器位于同一电脑。 |
-| Web → API | Nginx 将 /api/ 与 /healthz 转至 api:8080 | 前端资源由 Web 容器提供。API 不对宿主机直接发布端口。代理失败先检查容器健康状态与服务名。 |
-| API → PostgreSQL | Compose 内部网络 db:5432 | 数据库容器与持久卷已配置，业务连接待实现。设置事务超时，失败回滚，不能向前端返回成功回执。 |
-| API → 私有文件卷 | 规划由 API 独占挂载 | 路径由服务端生成，禁止 Web 静态公开。下载前逐次校验任务和身份。文件不可读时返回错误，不用最新版替代。 |
+| Web → API | Nginx 将 /api/、/healthz 和 /readyz 转至 api:8080 | 前端资源由 Web 容器提供。API 不对宿主机直接发布端口。代理失败先检查容器健康状态与服务名。 |
+| API → PostgreSQL | Compose 内部网络 db:5432 | 数据库就绪后，API 容器先运行 `db migrate`，迁移成功后才启动 HTTP 服务。设置事务超时，失败回滚，不能向前端返回成功回执。 |
+| API → 私有文件卷 | API 独占挂载 `private_files:/data/files` | 路径由服务端生成，禁止 Web 静态公开。下载前逐次校验任务和身份。文件不可读时返回错误，不用最新版替代。 |
 | 邮箱验证 → Resend | Resend API，HTTPS 443，POST /emails | M1 在事务外调用并核对受理结果，失败保留旧地址，不进入补派重试。 |
 | 补派提醒 → Resend | Resend API，HTTPS 443，POST /emails | 投递器与 API 同进程，事务提交后异步发送。失败只重试投递，不撤销补派。 |
 
 ### 2.2 启动、升级与恢复
 
-部署顺序为校验配置、备份数据库和文件、执行迁移、启动服务、检查健康接口、执行真实交稿冒烟测试。健康接口成功只能说明请求链路可达。回退前先核对旧程序与当前表结构是否兼容，恢复数据时使用同一备份批次。
+部署顺序为校验配置、备份数据库和文件、执行迁移、启动服务、检查健康接口、执行真实交稿冒烟测试。`/healthz` 仅确认 HTTP 进程存活。`/readyz` 检查数据库连接、迁移状态及 `STORAGE_DIR` 下临时文件的写入、回读和清理。依赖异常返回 503，恢复后再次探测应返回 200。回退前先核对旧程序与当前表结构是否兼容，恢复数据时使用同一备份批次。
 
 **部署与恢复**　Vue 静态文件由 Nginx 提供，HTTP 处理器、业务服务和扫描任务在同一 Go 进程运行。数据库保存任务进度和版本引用，作品内容在独立私有卷。重启时先核对迁移版本和卷可读性，再启用请求与补扫。恢复备份必须使用同一批次的库和卷，按回执抽查摘要后再开放下载。定时任务直接调用应用服务，和人工操作复用状态检查；独立进程的引入以扫描积压或请求延迟的实测结果为依据。
 
@@ -806,4 +806,5 @@ Web 容器监听 80 端口，宿主机通过 WEB_BIND 和 WEB_PORT 设置访问�
 | 评审对象 | 提交人 | 评审人及日期 | 结论与签字 | 整改证据 |
 | --- | --- | --- | --- | --- |
 | 第 7 课详细设计 v1.0 与迭代可行性 | 郭芷烟 | 待课堂评审 | 待签字 | 跟踪任务 #125 |
-| 账号与成员修订 v1.1 | 赵睿妍 | 赵晨瑞（待评审） | 待签字 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，[修订内容与评审范围](../CHANGELOG.md#account-rules) |
+| 部署与就绪检查 v1.2 | 郭芷烟 | 张子原（待评审） | 待签字 | [#129](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/129)，[修订范围](../CHANGELOG.md#ci-readiness) |
+| 账号与成员修订 v1.1 | 赵睿妍 | 赵晨瑞（待评审） | 待签字 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，[修订内容与评审范围](../CHANGELOG.md#ci-readiness) |

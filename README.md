@@ -12,9 +12,9 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build --wait
 ```
 
-打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)。Compose 会启动 Vue、Go API 和 PostgreSQL。
+打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)。Compose 在 PostgreSQL 就绪后自动执行数据库迁移，再启动 Go API 和 Web。访问 [/readyz](http://127.0.0.1:8080/readyz) 应返回 `{"status":"ok"}`。
 
-停止服务运行 `docker compose down`，数据库数据会保留。
+停止服务运行 `docker compose down`，数据库和私有文件卷均会保留。
 
 ## 技术选型
 
