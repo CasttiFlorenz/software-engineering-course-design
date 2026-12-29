@@ -7,10 +7,13 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/httpapi"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/identity"
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -34,15 +37,66 @@ func run() error {
 		return fmt.Errorf("数据库配置无效: %w", err)
 	}
 	defer pool.Close()
+	storageDir := os.Getenv("STORAGE_DIR")
+	if storageDir == "" {
+		return errors.New("请配置 STORAGE_DIR 私有文件目录")
+	}
+	// Validate an existing mount before opening it; do not silently substitute
+	// another directory if the private volume is missing.
+	if err := checkStorage(storageDir); err != nil {
+		return fmt.Errorf("私有文件卷不可用: %w", err)
+	}
+	files, err := storage.New(storageDir)
+	if err != nil {
+		return fmt.Errorf("私有文件卷不可用: %w", err)
+	}
+	defer files.Close()
+	maintenance, err := storage.MaintenanceFromEnv()
+	if err != nil {
+		return err
+	}
+	fileDB := storage.NewPostgres(pool)
+	lifetime, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	maintenanceCtx, cancelMaintenance := context.WithCancel(lifetime)
+	maintenanceDone := make(chan struct{})
+	go func() {
+		defer close(maintenanceDone)
+		files.Maintain(maintenanceCtx, maintenance, fileDB, func(n int, err error) {
+			if err != nil && maintenanceCtx.Err() == nil {
+				log.Print("私有文件清理未完成，保留文件并稍后重试")
+			}
+			if n > 0 {
+				log.Printf("私有文件清理：回收 %d 个孤立文件", n)
+			}
+		})
+	}()
+	defer func() { cancelMaintenance(); <-maintenanceDone }()
 
 	server := &http.Server{
 		Addr:              address,
-		Handler:           httpapi.NewHandler(checkReady, identity.New(pool)),
+		Handler:           httpapi.NewHandler(checkReady, identity.New(pool), httpapi.WithWorkFiles(files, fileDB)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
+	shutdownDone := make(chan struct{})
+	shutdownCtx, stopShutdown := context.WithCancel(context.Background())
+	defer func() { stopShutdown(); <-shutdownDone }()
+	go func() {
+		defer close(shutdownDone)
+		select {
+		case <-lifetime.Done():
+		case <-shutdownCtx.Done():
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(ctx); err != nil {
+			_ = server.Close()
+		}
+	}()
 
 	log.Printf("研改 API listening on %s", address)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {

@@ -101,6 +101,18 @@ jobs:
           ' | tee identity.log
           grep -F -- '--- PASS: TestServicePostgres (' identity.log
           grep -F -- '--- PASS: TestAccountSwitchIsolation (' identity.log
+      - name: Verify private storage, authorization and transaction cleanup
+        shell: bash
+        run: |
+          CGO_ENABLED=0 go test -c -cover ./internal/storage -o /tmp/storage.test
+          docker compose cp /tmp/storage.test db:/tmp/storage.test
+          docker compose exec -T -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
+            export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
+            exec /tmp/storage.test -test.v -test.timeout 120s -test.coverprofile=/tmp/storage.coverage.out
+          ' | tee storage.log
+          grep -F -- '--- PASS: TestStoragePostgres (' storage.log
+          docker compose cp db:/tmp/storage.coverage.out storage.coverage.out
+          go tool cover -func=storage.coverage.out | tee storage.coverage.txt
       - name: Verify web, liveness and database recovery
         shell: bash
         run: |
@@ -127,4 +139,6 @@ jobs:
           path: |
             postgres.log
             identity.log
+            storage.log
+            storage.coverage.*
             startup.log
