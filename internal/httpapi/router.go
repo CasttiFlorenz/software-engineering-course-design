@@ -7,7 +7,13 @@ import (
 	"time"
 )
 
-func NewHandler(ready func(context.Context) error) http.Handler {
+// handler 持有账号会话服务；为 nil 时只提供健康检查，便于仅验证基础设施。
+type handler struct {
+	sessions SessionService
+}
+
+func NewHandler(ready func(context.Context) error, sessions SessionService) http.Handler {
+	h := &handler{sessions: sessions}
 	router := http.NewServeMux()
 	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -25,5 +31,11 @@ func NewHandler(ready func(context.Context) error) http.Handler {
 		}
 		io.WriteString(w, "{\"status\":\"ok\"}\n")
 	})
+	if sessions != nil {
+		router.HandleFunc("POST /api/session", h.login)
+		router.HandleFunc("GET /api/session", h.currentSession)
+		router.HandleFunc("DELETE /api/session", h.logout)
+		router.HandleFunc("PUT /api/me/password", h.changePassword)
+	}
 	return router
 }

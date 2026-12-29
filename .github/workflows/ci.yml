@@ -90,6 +90,17 @@ jobs:
             exec /tmp/db.test -test.v -test.run "^TestPostgres$"
           ' | tee postgres.log
           grep -F -- '--- PASS: TestPostgres (' postgres.log
+      - name: Verify account isolation and first-login flow
+        shell: bash
+        run: |
+          CGO_ENABLED=0 go test -c ./internal/identity -o /tmp/identity.test
+          docker compose cp /tmp/identity.test db:/tmp/identity.test
+          docker compose exec -T -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
+            export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
+            exec /tmp/identity.test -test.v -test.run "^TestServicePostgres$|^TestAccountSwitchIsolation$"
+          ' | tee identity.log
+          grep -F -- '--- PASS: TestServicePostgres (' identity.log
+          grep -F -- '--- PASS: TestAccountSwitchIsolation (' identity.log
       - name: Verify web, liveness and database recovery
         shell: bash
         run: |
@@ -115,4 +126,5 @@ jobs:
           name: integration-results
           path: |
             postgres.log
+            identity.log
             startup.log
