@@ -57,12 +57,18 @@ type SessionView struct {
 }
 
 type Service struct {
-	db  DB
-	now func() time.Time
+	db     DB
+	now    func() time.Time
+	mail   Mailer
+	policy MailPolicy
 }
 
 func New(db DB) *Service {
-	return &Service{db: db, now: func() time.Time { return time.Now().UTC() }}
+	return &Service{
+		db:     db,
+		now:    func() time.Time { return time.Now().UTC() },
+		policy: MailPolicy{TTL: DefaultVerificationTTL, Interval: DefaultSendInterval, MaxAttempts: DefaultMaxAttempts},
+	}
 }
 
 // dummyHash 让不存在的账号也执行一次 bcrypt 比较，避免按响应时间枚举账号。

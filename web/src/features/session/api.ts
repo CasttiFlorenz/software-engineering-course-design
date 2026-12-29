@@ -56,3 +56,31 @@ export const sessionApi = {
     }),
   logout: () => request<void>('/api/session', { method: 'DELETE' }),
 }
+
+export interface Profile {
+  accountId: number
+  login: string
+  name: string
+  courses: CourseRole[]
+  email: string | null
+}
+
+export interface EmailPending {
+  verificationId: number
+  expiresAt: string
+}
+
+// 个人中心只开放邮箱与密码：姓名、学号或工号与课程由服务端只读返回。
+export const accountApi = {
+  profile: () => request<Profile>('/api/me'),
+  requestEmailVerification: (currentPassword: string, targetEmail: string) =>
+    request<EmailPending>('/api/me/email-verifications', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, targetEmail }),
+    }),
+  confirmEmailVerification: (verificationId: number, targetEmail: string, code: string) =>
+    request<Profile>(`/api/me/email-verifications/${verificationId}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ targetEmail, code }),
+    }),
+}
