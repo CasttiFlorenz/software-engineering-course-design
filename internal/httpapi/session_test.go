@@ -257,4 +257,66 @@ func TestRestrictedSessionCannotReachBusinessHandlers(t *testing.T) {
 	}
 }
 
+// TestSameOriginBehindReverseProxy 覆盖 Nginx 反向代理场景：上游看到的主机与协议
+// 与浏览器 Origin 不一致，必须按代理转发的原始值比较，避免误拒正常请求。
+func TestSameOriginBehindReverseProxy(t *testing.T) {
+	login := func(apply func(*http.Request)) int {
+		rec := httptest.NewRecorder()
+		newTestHandler(&fakeSessions{loginToken: "t", loginView: ordinaryView()}).ServeHTTP(rec,
+			postJSON("/api/session", `{"login":"000101","password":"secret"}`, apply))
+		return rec.Code
+	}
+
+	cases := []struct {
+		name string
+		edit func(*http.Request)
+		want int
+	}{
+		{"direct same origin", func(r *http.Request) {
+			r.Host = "127.0.0.1:8080"
+			r.Header.Set("Origin", "http://127.0.0.1:8080")
+		}, http.StatusOK},
+		{"no origin is allowed", func(r *http.Request) {
+			r.Host = "api:8080"
+		}, http.StatusOK},
+		{"proxied http", func(r *http.Request) {
+			r.Host = "api:8080"
+			r.Header.Set("Origin", "http://127.0.0.1:8080")
+			r.Header.Set("X-Forwarded-Host", "127.0.0.1:8080")
+			r.Header.Set("X-Forwarded-Proto", "http")
+		}, http.StatusOK},
+		{"proxied https", func(r *http.Request) {
+			r.Host = "api:8080"
+			r.Header.Set("Origin", "https://yangai.example.com")
+			r.Header.Set("X-Forwarded-Host", "yangai.example.com")
+			r.Header.Set("X-Forwarded-Proto", "https")
+		}, http.StatusOK},
+		{"first hop of forwarded list", func(r *http.Request) {
+			r.Host = "api:8080"
+			r.Header.Set("Origin", "https://yangai.example.com")
+			r.Header.Set("X-Forwarded-Host", "yangai.example.com, inner:8080")
+			r.Header.Set("X-Forwarded-Proto", "https, http")
+		}, http.StatusOK},
+		{"forwarded host mismatch", func(r *http.Request) {
+			r.Host = "api:8080"
+			r.Header.Set("Origin", "https://attacker.invalid")
+			r.Header.Set("X-Forwarded-Host", "yangai.example.com")
+			r.Header.Set("X-Forwarded-Proto", "https")
+		}, http.StatusForbidden},
+		{"forwarded proto mismatch", func(r *http.Request) {
+			r.Host = "api:8080"
+			r.Header.Set("Origin", "http://yangai.example.com")
+			r.Header.Set("X-Forwarded-Host", "yangai.example.com")
+			r.Header.Set("X-Forwarded-Proto", "https")
+		}, http.StatusForbidden},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := login(tc.edit); got != tc.want {
+				t.Fatalf("status=%d want %d", got, tc.want)
+			}
+		})
+	}
+}
+
 var _ SessionService = (*fakeSessions)(nil)

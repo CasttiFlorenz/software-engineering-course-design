@@ -217,6 +217,7 @@ func clearSessionCookie(w http.ResponseWriter) {
 }
 
 // sameOrigin 校验写操作来源。没有 Origin 的请求来自非浏览器客户端，交由 Cookie 认证约束。
+// Nginx 反向代理会把 Host 改写为上游地址，因此优先采用代理转发的原始协议与主机。
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -226,7 +227,23 @@ func sameOrigin(r *http.Request) bool {
 	if r.TLS != nil {
 		scheme = "https"
 	}
-	return origin == scheme+"://"+r.Host
+	if proto := forwarded(r, "X-Forwarded-Proto"); proto != "" {
+		scheme = proto
+	}
+	host := r.Host
+	if forwardedHost := forwarded(r, "X-Forwarded-Host"); forwardedHost != "" {
+		host = forwardedHost
+	}
+	return origin == scheme+"://"+host
+}
+
+// forwarded 取代理头中的第一段，兼容多级代理的逗号分隔列表。
+func forwarded(r *http.Request, header string) string {
+	value := r.Header.Get(header)
+	if index := strings.IndexByte(value, ','); index >= 0 {
+		value = value[:index]
+	}
+	return strings.TrimSpace(value)
 }
 
 // decodeJSON 限制报文大小并拒绝未知字段，避免客户端误传可写字段。

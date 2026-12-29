@@ -20,9 +20,10 @@ function messageOf(error: unknown): string {
   return '网络异常，请稍后重试'
 }
 
-// 任何接口返回 401 都回到登录页，并清空上一位用户的数据。
+// 任何接口返回 401 都回到登录页，并清空上一位用户的个人信息。
 function resetToLogin(message: string) {
   session.value = null
+  loginForm.login = ''
   loginForm.password = ''
   passwordForm.currentPassword = ''
   passwordForm.newPassword = ''
@@ -96,11 +97,16 @@ async function logout() {
   submitting.value = true
   try {
     await sessionApi.logout()
-  } catch {
-    // 服务端撤销失败也要清空本页，避免继续展示上一位用户的内容。
+    resetToLogin('已退出登录')
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      // 会话已在服务端失效，等价于退出成功。
+      resetToLogin('已退出登录')
+      return
+    }
+    notice.value = '退出失败，请检查网络后重试'
   } finally {
     submitting.value = false
-    resetToLogin('已退出登录')
   }
 }
 
