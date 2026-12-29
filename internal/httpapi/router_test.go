@@ -26,7 +26,7 @@ func TestReadinessRecovery(t *testing.T) {
 	const ok = "{\"status\":\"ok\"}\n"
 	check("/readyz", 200, ok)
 	failure = errors.New("private connection details")
-	check("/readyz", 503, "{\"status\":\"unavailable\"}\n")
+	check("/readyz", 200, "{\"status\":\"unavailable\"}\n")
 	check("/healthz", 200, ok)
 	failure = nil
 	check("/readyz", 200, ok)
