@@ -10,10 +10,14 @@ import (
 // handler 持有账号会话服务；为 nil 时只提供健康检查，便于仅验证基础设施。
 type handler struct {
 	sessions SessionService
+	files    http.Handler
 }
 
-func NewHandler(ready func(context.Context) error, sessions SessionService) http.Handler {
+func NewHandler(ready func(context.Context) error, sessions SessionService, options ...Option) http.Handler {
 	h := &handler{sessions: sessions}
+	for _, option := range options {
+		option(h)
+	}
 	router := http.NewServeMux()
 	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -36,6 +40,9 @@ func NewHandler(ready func(context.Context) error, sessions SessionService) http
 		router.HandleFunc("GET /api/session", h.currentSession)
 		router.HandleFunc("DELETE /api/session", h.logout)
 		router.HandleFunc("PUT /api/me/password", h.changePassword)
+		if h.files != nil {
+			router.HandleFunc("GET /api/work-versions/{versionId}/file", h.ordinaryOnly(h.workFile))
+		}
 	}
 	return router
 }
