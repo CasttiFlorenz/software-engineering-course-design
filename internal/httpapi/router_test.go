@@ -14,7 +14,7 @@ func TestReadinessRecovery(t *testing.T) {
 			t.Fatal("missing timeout")
 		}
 		return failure
-	})
+	}, nil)
 	check := func(path string, status int, body string) {
 		t.Helper()
 		rr := httptest.NewRecorder()
