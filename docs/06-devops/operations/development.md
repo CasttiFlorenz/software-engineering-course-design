@@ -31,15 +31,16 @@ Set-Location software-engineering-course-design
    ```
 
    首次启动会下载镜像并构建前后端。默认配置用于单机开发，联调环境请在首次初始化数据库前设置独立的 `POSTGRES_PASSWORD`。保留已有的 `.env`，提交时只跟踪 `.env.example`。
-3. 打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)，首页应显示「服务在线」。也可以分别检查 API 和数据库：
+3. 打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)，确认首页可访问。分别检查进程、依赖和数据库：
 
    ```powershell
    (Invoke-RestMethod http://127.0.0.1:8080/healthz).status
+   (Invoke-RestMethod http://127.0.0.1:8080/readyz).status
    docker compose exec -T db psql -U yangai -d yangai -Atc "SELECT 1;"
    ```
 
-   预期分别输出 `ok` 和 `1`。如在 `.env` 修改了 `POSTGRES_USER` 或 `POSTGRES_DB`，同步替换查询中的用户名或库名。健康接口验证 Web 到 Go 的代理链路，SQL 验证 PostgreSQL 容器。应用的持久化连接随业务用例接入。
-4. 结束时运行 `docker compose down`，数据库卷会保留。修改 Go 或 Vue 后，重新运行启动命令即可构建新镜像。
+   预期分别输出 `ok`、`ok` 和 `1`。如在 `.env` 修改了 `POSTGRES_USER` 或 `POSTGRES_DB`，同步替换查询中的用户名或库名。`/healthz` 验证请求能到达 Go 进程。`/readyz` 还会检查数据库迁移和私有目录读写，失败时返回 503。SQL 仅验证数据库可查询。
+4. 结束时运行 `docker compose down`，数据库和私有文件卷会保留。修改 Go 或 Vue 后，重新运行启动命令即可构建新镜像。
 
 ## 2B. 本机开发 Go 与 Vue
 
@@ -47,8 +48,18 @@ Set-Location software-engineering-course-design
 
 **终端 1 - 从仓库根目录启动 Go**
 
+请先创建有建表权限的本机开发账号和数据库，按实际值替换下方示例。Compose 默认未向宿主机公开数据库端口。没有本机 PostgreSQL 时，可直接运行 2A，然后只执行终端 2 的步骤，Vite 会通过本机 8080 访问 Compose 的 Web 入口。
+
 ```powershell
-go run ./cmd/server
+# 使用本机已运行的 PostgreSQL 17 和专用空库 yangai_dev
+$env:PGHOST = '127.0.0.1'
+$env:PGDATABASE = 'yangai_dev'
+$env:PGUSER = 'yangai'
+$env:PGPASSWORD = (Get-Credential -UserName $env:PGUSER -Message '输入本机数据库密码').GetNetworkCredential().Password
+$env:STORAGE_DIR = Join-Path $env:LOCALAPPDATA 'yangai-dev/files'
+New-Item -ItemType Directory -Force -Path $env:STORAGE_DIR | Out-Null
+go run ./cmd/db migrate
+if ($LASTEXITCODE -eq 0) { go run ./cmd/server }
 ```
 
 Go 默认监听 `127.0.0.1:8080`。修改 Go 后按 Ctrl+C，再执行启动命令。
@@ -61,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-打开 Vite 打印的地址，通常为 `http://localhost:5173`。修改 Vue 会自动刷新，Vite 将 `/healthz` 转发到 `127.0.0.1:8080`。依赖锁文件变化时重新运行 `npm ci`。结束时在两个终端分别按 Ctrl+C。
+打开 Vite 打印的地址，通常为 `http://localhost:5173`。修改 Vue 会自动刷新，Vite 将 `/api/`、`/healthz` 和 `/readyz` 转发到 `127.0.0.1:8080`。依赖锁文件变化时重新运行 `npm ci`。结束时停止本机进程并关闭保存密码的终端。
 
 需要单独启动数据库时，从根目录创建 `.env` 后运行 `docker compose up -d --wait db`，再用 2A 的 SQL 命令验证。当前 Compose 数据库没有映射宿主机端口，查询通过 `docker compose exec` 进入容器执行。团队共享环境与数据库备份见 [本机部署与数据库共享](deployment.md)。
 
@@ -77,7 +88,7 @@ npm --prefix web ci
 npm --prefix web run build
 ```
 
-调整 Dockerfile、反向代理或 Compose 时，再执行 2A 的启动和验证步骤。GitHub Actions 还会检查首页、API 代理及 PostgreSQL 查询。PR 里记录实际运行的检查和结果。
+调整 Dockerfile、反向代理或 Compose 时，再执行 2A 的启动和验证步骤。开发分支推送后在 Actions 检查 branch-go，下载 go-coverage 查看单测日志和覆盖率。PR 和 main 还会构建前端、在隔离卷执行真实迁移和 PostgreSQL 测试、检查代理与数据库恢复。integration-results 保存数据库测试和启动日志。PR 里记录实际运行的检查和结果。
 
 ## 常见问题
 

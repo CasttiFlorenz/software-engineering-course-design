@@ -13,7 +13,7 @@
 | PostgreSQL 17 | 作品版本、评阅任务和反馈关联适合用关系约束表达。互评分配与补派用事务维护一致性，具体表结构待需求评审。 |
 | Docker Compose 与 Nginx | Compose 在本机启动 Web、API 与数据库。Nginx 提供同源访问，其余服务通过容器网络通信。 |
 | 第三方邮件 | 第三个增量接入评阅及补派提醒。邮件只提示待办，站内保留任务状态。供应商和失败处理随设计评审确认。 |
-| GitHub Actions | PR 上验证 Go、前端构建和 Compose 启动，检查首页、API 代理及数据库查询。 |
+| GitHub Actions | 分支推送验证 Go 并保留覆盖率。PR 和 main 另验前端构建、空库迁移、Compose 启动与数据库恢复。 |
 
 ## 运行结构
 
@@ -25,4 +25,4 @@ flowchart LR
     API -. 接入待办提醒 .-> Email[邮件服务]
 ```
 
-当前启动页经 Nginx 访问 Go 的 `/healthz`。PostgreSQL 已随 Compose 启动，可独立验证查询。接入第一条持久化用例时加入驱动、连接配置和版本化迁移。组内共享环境由一台主机运行，开发成员日常使用各自的数据库卷。
+Nginx 将 `/api/`、`/healthz` 和 `/readyz` 代理至 Go。API 容器以 pgx 连接 PostgreSQL，启动时先执行版本化迁移，就绪检查同时验证数据库和私有文件卷。组内共享环境由一台主机运行，开发成员日常使用各自的数据库卷。

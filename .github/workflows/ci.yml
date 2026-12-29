@@ -83,7 +83,9 @@ jobs:
           docker compose exec -T api db migrate
           CGO_ENABLED=0 go test -c ./cmd/db -o /tmp/db.test
           docker compose cp /tmp/db.test db:/tmp/db.test
-          docker compose exec -T -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
+          docker compose exec -T db mkdir -p /tmp/src/cmd/db
+          docker compose cp migrations db:/tmp/src/migrations
+          docker compose exec -T -w /tmp/src/cmd/db -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
             export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
             exec /tmp/db.test -test.v -test.run "^TestPostgres$"
           ' | tee postgres.log

@@ -2,6 +2,19 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+<a id="ci-readiness"></a>
+
+## M1 启动与持续集成 v1.1 → v1.2（待评审）
+
+关联 [#129](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/129)，负责人郭芷烟，指定评审员张子原。原检查只能确认 HTTP 服务存活，数据库不可用时仍可能报告成功。
+
+| 文件 | 变更与影响 | 验证方式 |
+| --- | --- | --- |
+| [详细设计](05-detailed-design/detailed-design.md#runtime) v1.1 → v1.2 | 将计划中的数据库连接和作品卷落实为启动前迁移和独占挂载。区分进程存活与依赖就绪，保留原有部署节点。 | 用空卷启动，复跑迁移，核对代理和私有目录读写。 |
+| [测试计划](05-detailed-design/test-plan.md) v1.1 → v1.2 | 分支和 PR 均收集覆盖率。IT-08 分列环境与业务验收，避免把启动成功计作交稿封存通过。 | 检查失败断言与修复后的两次运行，复核断库及恢复时的响应和日志。 |
+
+同步更新 README、技术选型说明、开发与部署手册及协作 SOP。用户操作、权限、业务模型和部署拓扑未变。[PR #163](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/163) 记录断言失败、修复和复测证据。
+
 <a id="account-rules"></a>
 
 ## M1 账号与课程成员 v1.0 → v1.1（待文档评审）
