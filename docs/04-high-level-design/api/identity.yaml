@@ -791,6 +791,8 @@ components:
       - activationState
       properties:
         mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
           type: boolean
           enum:
           - true
@@ -814,6 +816,8 @@ components:
       - activationState
       properties:
         mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
           type: boolean
           enum:
           - false
@@ -1132,6 +1136,8 @@ components:
       - activationState
       properties:
         mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
           type: boolean
           enum:
           - false

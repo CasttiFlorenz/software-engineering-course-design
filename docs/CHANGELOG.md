@@ -15,7 +15,7 @@
 | [概要设计](04-high-level-design/high-level-design.md)及[接口](04-high-level-design/api/identity.yaml) | v1.1 → v1.2，OpenAPI 0.2.0 → 0.3.0 | 调整总 ER 图、身份数据模型和会话响应，新增找回申请与确认接口。验证字段、引用及操作编号。 |
 | [详细设计](05-detailed-design/detailed-design.md)、[测试计划](05-detailed-design/test-plan.md) | v1.2 → v1.3 | 规定受限会话、锁后取时、换绑双码和旧凭据撤销。按 AT-01、IT-01、IT-12、IT-13 检查正常、失败、重放和并发路径。 |
 
-本次仅提交文档和图件，不修改运行库。新流程由后续实现 PR 提供迁移、回退与运行证据。验收前不将设计用例标为通过。
+[送审 PR #169](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/169) 复审补充了待绑禁止改密和旧会话字段弃用计划。#133 沿用 #167 承担迁移与会话改造，#135 负责临时密码重发。本次仅提交文档和图件，不修改运行库。新流程由后续实现 PR 提供迁移、回退与运行证据。验收前不将设计用例标为通过。
 
 <a id="ci-readiness"></a>
 
