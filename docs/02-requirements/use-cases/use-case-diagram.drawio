@@ -1,4 +1,3 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
 <mxfile>
   <diagram name="研改总用例图">
     <mxGraphModel page="1" pageWidth="1580" pageHeight="1801" background="#ffffff">
@@ -291,7 +290,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="g6" value="课程成员管理" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
-          <mxGeometry x="40" y="1435" width="725" height="251" as="geometry" />
+          <mxGeometry x="40" y="1435" width="725" height="293" as="geometry" />
         </mxCell>
         <mxCell id="u24" value="UC-24 维护课程成员" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
           <mxGeometry x="248" y="1493" width="302" height="43" as="geometry" />
@@ -302,7 +301,7 @@
         <mxCell id="link-teacher-24" parent="1" edge="1" source="teacher-24" target="u24" value="" style="strokeColor=#000000;endArrow=none;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="u26" value="UC-26 重置临时密码" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+        <mxCell id="u26" value="UC-26 重发临时密码" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
           <mxGeometry x="248" y="1548" width="302" height="43" as="geometry" />
         </mxCell>
         <mxCell id="teacher-26" value="教师" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
@@ -312,7 +311,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="g7" value="个人账号与会话" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;verticalAlign=top;spacingTop=12;fontSize=19;fontStyle=1;">
-          <mxGeometry x="790" y="1435" width="725" height="251" as="geometry" />
+          <mxGeometry x="790" y="1435" width="725" height="293" as="geometry" />
         </mxCell>
         <mxCell id="u25" value="UC-25 登录与退出" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
           <mxGeometry x="998" y="1493" width="302" height="43" as="geometry" />
@@ -347,7 +346,28 @@
         <mxCell id="link-mail-28" parent="1" edge="1" source="mail-28" target="u28" value="" style="strokeColor=#000000;endArrow=none;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-      </root>
+        <mxCell id="u29" value="UC-29 忘记密码" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;ellipse;whiteSpace=wrap;">
+          <mxGeometry x="998" y="1658" width="302" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="member-29" value="课程成员" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="844" y="1660" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-member-29" parent="1" edge="1" source="member-29" target="u29" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mail-29" value="邮件服务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1371" y="1660" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-mail-29" parent="1" edge="1" source="mail-29" target="u29" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mail-27" value="邮件服务" parent="1" vertex="1" style="fontColor=#000000;strokeColor=#000000;fillColor=#ffffff;fontSize=16;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;labelWidth=76;">
+          <mxGeometry x="1371" y="1550" width="18" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="link-mail-27" parent="1" edge="1" source="mail-27" target="u27" value="" style="strokeColor=#000000;endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
     </mxGraphModel>
   </diagram>
 </mxfile>

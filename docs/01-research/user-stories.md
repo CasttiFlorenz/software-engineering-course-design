@@ -1,8 +1,8 @@
 # 研改 - 用户故事清单
 
-**版本** v1.1 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
+**版本** v1.2 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
 
-共 28 条用户故事。前 23 条保留原调研编号，US-24 至 US-28 来自 M1 需求变更 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，不新增访谈记录。
+共 29 条用户故事。前 23 条沿用调研编号，US-24 至 US-28 源于 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)。[#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 修订 US-25 至 US-28，并新增 US-29。
 
 | 故事 | 使用者 | 来源 |
 | --- | --- | --- |
@@ -30,10 +30,12 @@
 | [US-22 按评语验收修订](#us-22) | 教师 | [R10](stories/sources/R10.md) |
 | [US-23 查看作品版本差异](#us-23) | 获授权助教 | [R10](stories/sources/R10.md) |
 | [US-24 维护课程成员](#us-24) | 教师 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
-| [US-25 登录与退出](#us-25) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
-| [US-26 重置临时密码](#us-26) | 教师 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
-| [US-27 修改本人密码](#us-27) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
-| [US-28 绑定或更换邮箱](#us-28) | 课程成员 | [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142) |
+| [US-25 登录与退出](#us-25) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+| [US-26 重发临时密码](#us-26) | 教师 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+| [US-27 修改本人密码](#us-27) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+| [US-28 绑定或更换邮箱](#us-28) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+| [US-29 忘记密码](#us-29) | 课程成员 | [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) |
+
 
 <a id="us-01"></a>
 
@@ -327,46 +329,58 @@
 
 ## US-25 登录与退出
 
-作为课程成员，我希望在共用电脑上用学号或工号登录，并能安全退出，以免下一人看到我的作业。
+作为课程成员，我希望登录后直接回到当前激活步骤，完成激活后再访问课程，退出时清除自己的资料。
 
-- **Given** 我持有有效凭据，首次登录时仍在使用临时密码。
-- **When** 我登录、刷新，随后退出并换人登录。
-- **Then** 首次会话仅可查询会话、改密或退出。退出后原会话失效，下一位用户无法读取我的缓存。
+- **Given** 我使用学号或工号登录，可能尚未完成激活。
+- **When** 我首次登录、在激活中途退出后重登，或在同一浏览器切换账号。
+- **Then** 系统分别引导我设置密码、继续验证邮箱或进入课程。退出后旧会话及迟到的资料响应不能显示上一人的信息。
 
-来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)。
+来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。
 
 <a id="us-26"></a>
 
-## US-26 重置临时密码
+## US-26 重发临时密码
 
-作为教师，我希望为本课尚未验证邮箱的学生重置临时密码，以便本人重新取得访问资格。
+作为教师，我希望为尚未激活的本课学生重发临时密码，帮助其完成激活。
 
-- **Given** 学生在本课有效且未绑定已验证邮箱。
-- **When** 我核实目标成员后发起重置。
-- **Then** 新临时密码仅展示一次，原密码和旧会话失效。跨班或已绑定邮箱时重置被拒绝。
+- **Given** 学生在本课有效，尚未激活且没有已验证邮箱。
+- **When** 我核对学生身份并申请重发临时密码。
+- **Then** 系统仅展示一次新临时密码，撤销旧会话和待验证请求。学生重新设密并验证邮箱后才能访问课程。
 
-来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#135](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/135)。
+来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。
 
 <a id="us-27"></a>
 
 ## US-27 修改本人密码
 
-作为课程成员，我希望在首次登录时换掉临时密码，也能在个人中心主动改密，以便自己掌握账号的使用权。
+作为课程成员，我希望首次登录时替换临时密码，日后凭当前密码和已验证邮箱确认改密。
 
-- **Given** 我已登录并持有当前密码。
-- **When** 我提交当前密码与新密码。
-- **Then** 成功后旧密码及所有旧会话失效。验证失败时保持原状态，首次会话不能越过改密限制。
+- **Given** 我正使用临时密码，或已经激活账号。
+- **When** 我提交当前密码和新密码，已激活时另提交原邮箱收到的改密验证码。
+- **Then** 首次改密后仅能继续验证邮箱。日常改密成功后原密码、旧会话与未完成的验证请求均失效，后续使用新密码登录。
 
-来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#130](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/130)、[#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。
+来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。
 
 <a id="us-28"></a>
 
 ## US-28 绑定或更换邮箱
 
-作为课程成员，我希望只有在我能收取目标邮箱的验证码时才更换绑定，以免输错地址后丢失原邮箱。
+作为课程成员，我希望确保新邮箱属于本人，并防止他人只凭密码转移账号。
 
-- **Given** 我已正常登录，可以验证当前密码。
-- **When** 我向新地址申请验证码并提交收到的验证码。
-- **Then** 确认成功后显示已验证的新地址。投递失败、错误、过期或重复使用时原绑定不变。
+- **Given** 我已设置个人密码，准备验证邮箱或更换现有邮箱。
+- **When** 我核验当前密码，首次绑定时输入目标邮箱验证码，正常换绑时分别输入原邮箱和新邮箱验证码。
+- **Then** 全部校验通过后系统才更新邮箱。首次绑定完成激活，换绑失败时原邮箱仍可使用。
 
-来源为 [#142](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/142)，实施任务见 [#133](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/133)。
+来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。
+
+<a id="us-29"></a>
+
+## US-29 忘记密码
+
+作为课程成员，我希望忘记密码时通过已验证邮箱自行恢复登录。
+
+- **Given** 我的账号已激活，我仍可使用绑定邮箱。
+- **When** 我在登录页提交学号或工号，再输入收到的重置码和新密码。
+- **Then** 重置成功后必须重新登录，原密码、旧会话及原验证码均失效，已绑定邮箱与课程资格不变。
+
+来源为 [#168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168)。

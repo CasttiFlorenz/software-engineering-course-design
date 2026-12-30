@@ -2,6 +2,21 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+<a id="activation"></a>
+
+## M1 账号激活与密码恢复（送审）
+
+[变更申请 #168](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/168) 由郭芷烟负责，指定张子原评审。关联 #133、#135 与 [#167 的评审意见](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/167#pullrequestreview-6545883973)。原规则允许改密后直接使用课程，已绑定成员又无法由教师重置，缺少自助恢复路径。
+
+| 提交物 | 版本变化 | 调整与验证 |
+| --- | --- | --- |
+| [用户故事](01-research/user-stories.md)、[SRS](02-requirements/SRS.md)、[需求追溯](02-requirements/requirements-traceability.md) | v1.1 → v1.2 | 调整 UC-25 至 UC-28，增加 UC-29 和对应故事、功能与图件。检查已激活账号必有验证邮箱，未激活者不能读课程。 |
+| [分析规约](03-analysis/analysis-specification.md)、[分析追溯](03-analysis/analysis-traceability.md) | v1.1 → v1.2 | 更新总类图、CL-01、SQ-10 至 SQ-12，增加 SQ-13、ST-05。核对验证码用途、状态迁移和临时密码重发权限。 |
+| [概要设计](04-high-level-design/high-level-design.md)及[接口](04-high-level-design/api/identity.yaml) | v1.1 → v1.2，OpenAPI 0.2.0 → 0.3.0 | 调整总 ER 图、身份数据模型和会话响应，新增找回申请与确认接口。验证字段、引用及操作编号。 |
+| [详细设计](05-detailed-design/detailed-design.md)、[测试计划](05-detailed-design/test-plan.md) | v1.2 → v1.3 | 规定受限会话、锁后取时、换绑双码和旧凭据撤销。按 AT-01、IT-01、IT-12、IT-13 检查正常、失败、重放和并发路径。 |
+
+[送审 PR #169](https://github.com/CasttiFlorenz/software-engineering-course-design/pull/169) 复审补充了待绑禁止改密和旧会话字段弃用计划。#133 沿用 #167 承担迁移与会话改造，#135 负责临时密码重发。本次仅提交文档和图件，不修改运行库。新流程由后续实现 PR 提供迁移、回退与运行证据。验收前不将设计用例标为通过。
+
 <a id="ci-readiness"></a>
 
 ## M1 启动与持续集成 v1.1 → v1.2（待评审）

@@ -4,7 +4,7 @@ skinparam shadowing false
 skinparam defaultFontName Microsoft YaHei
 skinparam dpi 192
 hide footbox
-title SQ-10 课程成员维护与临时密码重置（UC-24、UC-26）
+title SQ-10 课程成员维护与临时密码重发（UC-24、UC-26）
 actor 教师 as T
 boundary 成员页面 as UI
 control 成员管理 as M
@@ -31,19 +31,17 @@ loop 每一行
 end
 M --> UI: 提交后返回逐行结果
 UI --> T: 新账号的临时密码仅展示一次
-== UC-26 重置临时密码 ==
-T -> UI: 选择一名本班学生
-UI -> M: 请求重置
-M -> C: 复核教师和目标成员的课程、角色、状态
-break 课程、角色或资格不符
-  M --> UI: 拒绝操作
-end
-M -> A: 锁内核对邮箱绑定状态
-alt 已有验证邮箱
-  M --> UI: 拒绝重置，保留原凭据
-else 本班有效学生且未绑定
-  M -> A: 设置新临时密码，要求改密并撤销旧会话\n作废待确认的邮箱验证请求
-  M --> UI: 仅本次返回独立临时密码
+== UC-26 重发临时密码 ==
+T -> UI: 选择本课未激活学生
+UI -> M: 申请重发临时密码
+M -> C: 复核本课教师与学生的有效资格
+M -> A: 锁定账号，复查激活状态与邮箱
+alt 资格不符、已激活或已绑定
+  M --> UI: 拒绝重发，保留原凭据
+else 本课有效学生未激活且未绑定
+  M -> A: 设置临时密码并转入待改密
+  M -> A: 同事务撤销全部会话与验证码
+  M --> UI: 提交后仅展示一次临时密码
 end
 == UC-24 移除成员 ==
 T -> UI: 确认移除
