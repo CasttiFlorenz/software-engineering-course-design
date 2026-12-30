@@ -362,16 +362,18 @@ func (s *Service) consumePasswordCode(ctx context.Context, tx pgx.Tx, session se
 	if row.InvalidatedAt.Valid || !row.AcceptedAt.Valid {
 		return ErrVerificationUnavailable
 	}
-	if !session.Now.Before(row.ExpiresAt) {
-		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, session.Now); err != nil {
+	// 拿到验证码行锁后再取服务端时间，避免等待行锁期间越过到期点仍被受理。
+	now := s.now()
+	if !now.Before(row.ExpiresAt) {
+		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, now); err != nil {
 			return err
 		}
 		return ErrVerificationUnavailable
 	}
 	if subtle.ConstantTimeCompare(row.CodeHash, digest(verification.Code)) != 1 {
-		return s.countMismatch(ctx, tx, row, session.Now)
+		return s.countMismatch(ctx, tx, row, now)
 	}
-	if _, err := tx.Exec(ctx, "UPDATE email_verifications SET consumed_at=$2 WHERE id=$1", row.ID, session.Now); err != nil {
+	if _, err := tx.Exec(ctx, "UPDATE email_verifications SET consumed_at=$2 WHERE id=$1", row.ID, now); err != nil {
 		return err
 	}
 	return nil

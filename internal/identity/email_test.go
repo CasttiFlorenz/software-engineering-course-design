@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -455,4 +456,232 @@ func TestLateReceiptConflicts(t *testing.T) {
 	if _, err := service.RequestEmailVerification(ctx, token, EmailActivate, "password-g", target); !errors.Is(err, ErrVerificationUnavailable) {
 		t.Fatalf("迟到的受理回执应返回冲突: %v", err)
 	}
+}
+
+// TestThrottledRetryKeepsOriginalTarget 覆盖限频时的请求与目标一致性：
+// 先发至 A，再改为 B 被 429 拒绝后，客户端仍持有 A 的请求编号；
+// 用 B 确认必须返回 EMAIL_MISMATCH，改回 A 提交同一验证码则成功。
+func TestThrottledRetryKeepsOriginalTarget(t *testing.T) {
+	db := newIntegrationDB(t)
+	ctx := t.Context()
+	courseID := createCourse(t, db, "M1", "测试班")
+	service := New(db)
+	sender := &fakeMailer{}
+	service.UseMailer(sender, MailPolicy{})
+
+	t.Run("激活", func(t *testing.T) {
+		createMember(t, db, courseID, "000208", "学生辛", "password-h", ActivationPendingEmail)
+		token, _, err := service.Login(ctx, "000208", "password-h", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		const first = "first@example.com"
+		const second = "second@example.com"
+		pending, err := service.RequestEmailVerification(ctx, token, EmailActivate, "password-h", first)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := sender.codeFor(first)
+		if _, err := service.RequestEmailVerification(ctx, token, EmailActivate, "password-h", second); !errors.Is(err, ErrTooFrequent) {
+			t.Fatalf("second target should be throttled: %v", err)
+		}
+		if _, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, second, code, ""); !errors.Is(err, ErrEmailMismatch) {
+			t.Fatalf("confirm with edited target: %v", err)
+		}
+		profile, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, first, code, "")
+		if err != nil || profile.Email == nil || *profile.Email != first {
+			t.Fatalf("confirm with original target: %+v %v", profile, err)
+		}
+	})
+
+	t.Run("换绑", func(t *testing.T) {
+		createMember(t, db, courseID, "000209", "学生壬", "password-i", ActivationActive)
+		token, _, err := service.Login(ctx, "000209", "password-i", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		const first = "new-first@example.com"
+		const second = "new-second@example.com"
+		pending, err := service.RequestEmailVerification(ctx, token, EmailChangeEmail, "password-i", first)
+		if err != nil {
+			t.Fatal(err)
+		}
+		newCode := sender.codeFor(first)
+		oldCode := sender.codeFor("000209@example.invalid")
+		if _, err := service.RequestEmailVerification(ctx, token, EmailChangeEmail, "password-i", second); !errors.Is(err, ErrTooFrequent) {
+			t.Fatalf("second target should be throttled: %v", err)
+		}
+		if _, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, second, newCode, oldCode); !errors.Is(err, ErrEmailMismatch) {
+			t.Fatalf("confirm with edited target: %v", err)
+		}
+		profile, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, first, newCode, oldCode)
+		if err != nil || profile.Email == nil || *profile.Email != first {
+			t.Fatalf("confirm with original target: %+v %v", profile, err)
+		}
+	})
+}
+
+// lockedClock 让测试在确认请求等待行锁期间推进服务端时间。
+type lockedClock struct {
+	nanos atomic.Int64
+}
+
+func (c *lockedClock) now() time.Time { return time.Unix(0, c.nanos.Load()).UTC() }
+
+func (c *lockedClock) set(at time.Time) { c.nanos.Store(at.UnixNano()) }
+
+// lockVerificationRow 在独立连接上持有验证码行锁，模拟确认请求排队等待。
+func lockVerificationRow(t *testing.T, conn *pgx.Conn, id int64) func() {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got int64
+	if err := tx.QueryRow(ctx, "SELECT id FROM email_verifications WHERE id=$1 FOR UPDATE", id).Scan(&got); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	return func() {
+		if err := tx.Commit(ctx); err != nil {
+			t.Errorf("release lock: %v", err)
+		}
+	}
+}
+
+func expectAsyncError(t *testing.T, result <-chan error, want error) {
+	t.Helper()
+	select {
+	case err := <-result:
+		if !errors.Is(err, want) {
+			t.Fatalf("got %v, want %v", err, want)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("确认请求未返回")
+	}
+}
+
+// TestVerificationExpiryWhileWaiting 覆盖等待验证码行锁期间越过到期点：
+// 改密、双码换绑与找回都必须在拿到锁后用服务端当前时间复核有效期。
+func TestVerificationExpiryWhileWaiting(t *testing.T) {
+	db := newIntegrationDB(t)
+	ctx := t.Context()
+	second, err := pgx.ConnectConfig(ctx, db.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { second.Close(context.Background()) })
+
+	base := time.Date(2026, 12, 29, 8, 0, 0, 0, time.UTC)
+	clock := &lockedClock{}
+	clock.set(base)
+	service := New(db)
+	service.now = clock.now
+	sender := &fakeMailer{}
+	service.UseMailer(sender, MailPolicy{})
+
+	t.Run("激活", func(t *testing.T) {
+		createMember(t, db, createCourse(t, db, "M2", "测试班"), "000210", "学生癸", "password-j", ActivationPendingEmail)
+		token, _, err := service.Login(ctx, "000210", "password-j", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		const target = "waiting@example.com"
+		pending, err := service.RequestEmailVerification(ctx, token, EmailActivate, "password-j", target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := sender.codeFor(target)
+		release := lockVerificationRow(t, second, pending.ID)
+		result := make(chan error, 1)
+		go func() {
+			_, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, target, code, "")
+			result <- err
+		}()
+		time.Sleep(200 * time.Millisecond)
+		clock.set(pending.ExpiresAt.Add(time.Second))
+		release()
+		expectAsyncError(t, result, ErrVerificationUnavailable)
+	})
+
+	t.Run("改密", func(t *testing.T) {
+		createMember(t, db, createCourse(t, db, "M3", "测试班"), "000211", "学生子", "password-k", ActivationActive)
+		token, _, err := service.Login(ctx, "000211", "password-k", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pending, err := service.RequestEmailVerification(ctx, token, EmailChangePassword, "password-k", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := sender.codeFor("000211@example.invalid")
+		release := lockVerificationRow(t, second, pending.ID)
+		result := make(chan error, 1)
+		go func() {
+			_, _, err := service.ChangePassword(ctx, token, "password-k", "next-password",
+				&PasswordVerification{ID: pending.ID, Code: code})
+			result <- err
+		}()
+		time.Sleep(200 * time.Millisecond)
+		clock.set(pending.ExpiresAt.Add(time.Second))
+		release()
+		expectAsyncError(t, result, ErrVerificationUnavailable)
+	})
+
+	t.Run("双码换绑", func(t *testing.T) {
+		createMember(t, db, createCourse(t, db, "M4", "测试班"), "000212", "学生丑", "password-l", ActivationActive)
+		token, _, err := service.Login(ctx, "000212", "password-l", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		const target = "waiting-new@example.com"
+		pending, err := service.RequestEmailVerification(ctx, token, EmailChangeEmail, "password-l", target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		newCode := sender.codeFor(target)
+		oldCode := sender.codeFor("000212@example.invalid")
+		// 锁住原地址记录：确认会先拿到新地址记录，再等待这条原地址记录。
+		var oldID int64
+		if err := db.QueryRow(ctx, `SELECT id FROM email_verifications
+            WHERE group_id=(SELECT group_id FROM email_verifications WHERE id=$1) AND purpose='change_old'`,
+			pending.ID).Scan(&oldID); err != nil {
+			t.Fatal(err)
+		}
+		release := lockVerificationRow(t, second, oldID)
+		result := make(chan error, 1)
+		go func() {
+			_, _, _, err := service.ConfirmEmailVerification(ctx, token, pending.ID, target, newCode, oldCode)
+			result <- err
+		}()
+		time.Sleep(200 * time.Millisecond)
+		clock.set(pending.ExpiresAt.Add(time.Second))
+		release()
+		expectAsyncError(t, result, ErrVerificationUnavailable)
+	})
+
+	t.Run("找回", func(t *testing.T) {
+		createMember(t, db, createCourse(t, db, "M5", "测试班"), "000213", "学生寅", "password-m", ActivationActive)
+		if err := service.RequestPasswordRecovery(ctx, "203.0.113.77", "000213"); err != nil {
+			t.Fatal(err)
+		}
+		code := sender.codeFor("000213@example.invalid")
+		var id int64
+		var expiresAt time.Time
+		if err := db.QueryRow(ctx, `SELECT id, expires_at FROM email_verifications
+            WHERE purpose='recover' AND target_email='000213@example.invalid'
+            ORDER BY id DESC LIMIT 1`).Scan(&id, &expiresAt); err != nil {
+			t.Fatal(err)
+		}
+		release := lockVerificationRow(t, second, id)
+		result := make(chan error, 1)
+		go func() {
+			result <- service.ConfirmPasswordRecovery(ctx, "000213", code, "recovered-password")
+		}()
+		time.Sleep(200 * time.Millisecond)
+		clock.set(expiresAt.Add(time.Second))
+		release()
+		expectAsyncError(t, result, ErrRecoveryRejected)
+	})
 }

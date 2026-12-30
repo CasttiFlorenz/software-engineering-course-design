@@ -166,8 +166,6 @@ func (s *Service) ConfirmPasswordRecovery(ctx context.Context, login, code, newP
 	if err != nil {
 		return err
 	}
-	// 锁后取时，保证有效期判断使用服务端当前时间。
-	now := s.now()
 
 	var (
 		row     verificationRow
@@ -185,6 +183,8 @@ func (s *Service) ConfirmPasswordRecovery(ctx context.Context, login, code, newP
 	if err != nil {
 		return err
 	}
+	// 账号与验证码行都加锁后再取服务端时间，避免等待锁期间越过到期点仍被受理。
+	now := s.now()
 	if row.ConsumedAt.Valid || row.InvalidatedAt.Valid || !row.AcceptedAt.Valid ||
 		row.Attempts >= s.policy.MaxAttempts {
 		return ErrRecoveryRejected

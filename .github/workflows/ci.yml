@@ -87,9 +87,10 @@ jobs:
           docker compose cp migrations db:/tmp/src/migrations
           docker compose exec -T -w /tmp/src/cmd/db -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
             export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
-            exec /tmp/db.test -test.v -test.run "^TestPostgres$"
+            exec /tmp/db.test -test.v -test.run "^TestPostgres$|^TestActivationRollback$"
           ' | tee postgres.log
           grep -F -- '--- PASS: TestPostgres (' postgres.log
+          grep -F -- '--- PASS: TestActivationRollback (' postgres.log
       - name: Verify account isolation and first-login flow
         shell: bash
         run: |
@@ -97,7 +98,7 @@ jobs:
           docker compose cp /tmp/identity.test db:/tmp/identity.test
           docker compose exec -T -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
             export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
-            exec /tmp/identity.test -test.v -test.run "^TestServicePostgres$|^TestAccountSwitchIsolation$|^TestActivationBindingFlow$|^TestEmailSendFailureKeepsBinding$|^TestEmailExpiry$|^TestEmailAttemptLimit$|^TestEmailConcurrentConfirm$|^TestEmailChangeRequiresBothCodes$|^TestLateReceiptConflicts$|^TestPasswordRecovery$"
+            exec /tmp/identity.test -test.v -test.run "^TestServicePostgres$|^TestAccountSwitchIsolation$|^TestActivationBindingFlow$|^TestEmailSendFailureKeepsBinding$|^TestEmailExpiry$|^TestEmailAttemptLimit$|^TestEmailConcurrentConfirm$|^TestEmailChangeRequiresBothCodes$|^TestLateReceiptConflicts$|^TestPasswordRecovery$|^TestThrottledRetryKeepsOriginalTarget$|^TestVerificationExpiryWhileWaiting$"
           ' | tee identity.log
           grep -F -- '--- PASS: TestServicePostgres (' identity.log
           grep -F -- '--- PASS: TestAccountSwitchIsolation (' identity.log

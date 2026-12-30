@@ -318,8 +318,6 @@ func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id
 	if err != nil {
 		return ProfileView{}, "", time.Time{}, err
 	}
-	now := session.Now
-
 	row, err := s.lockVerification(ctx, tx, id, session.AccountID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ProfileView{}, "", time.Time{}, ErrVerificationNotFound
@@ -354,16 +352,6 @@ func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id
 	if row.InvalidatedAt.Valid || !row.AcceptedAt.Valid {
 		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
 	}
-	if !now.Before(row.ExpiresAt) {
-		// 恰好到期同样拒绝，并提交失效记录以免继续尝试。
-		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, now); err != nil {
-			return ProfileView{}, "", time.Time{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return ProfileView{}, "", time.Time{}, err
-		}
-		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
-	}
 	if row.TargetEmail != targetEmail {
 		return ProfileView{}, "", time.Time{}, ErrEmailMismatch
 	}
@@ -375,7 +363,7 @@ func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id
 	if row.Purpose == PurposeChangeNew {
 		// 换绑必须同时提供原地址与新地址验证码，任一不通过都不改动绑定。
 		if oldCode == "" {
-			if err := s.countMismatch(ctx, tx, row, now); err != nil {
+			if err := s.countMismatch(ctx, tx, row, s.now()); err != nil {
 				return ProfileView{}, "", time.Time{}, err
 			}
 			return ProfileView{}, "", time.Time{}, ErrCodeMismatch
@@ -387,10 +375,22 @@ func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id
 		if err != nil {
 			return ProfileView{}, "", time.Time{}, err
 		}
-		if old.ConsumedAt.Valid || old.InvalidatedAt.Valid || !old.AcceptedAt.Valid || !now.Before(old.ExpiresAt) {
+		if old.ConsumedAt.Valid || old.InvalidatedAt.Valid || !old.AcceptedAt.Valid {
 			return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
 		}
 		oldRow = &old
+	}
+	// 相关验证记录全部加锁后再取服务端时间，避免等待行锁期间越过到期点仍被受理。
+	now := s.now()
+	if !now.Before(row.ExpiresAt) || (oldRow != nil && !now.Before(oldRow.ExpiresAt)) {
+		// 恰好到期同样拒绝，并提交失效记录以免继续尝试。
+		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, now); err != nil {
+			return ProfileView{}, "", time.Time{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return ProfileView{}, "", time.Time{}, err
+		}
+		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
 	}
 	if subtle.ConstantTimeCompare(row.CodeHash, digest(code)) != 1 {
 		if err := s.countMismatch(ctx, tx, row, now); err != nil {
