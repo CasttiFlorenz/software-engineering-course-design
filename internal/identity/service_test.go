@@ -33,7 +33,7 @@ func TestTokensAreOpaqueAndUnique(t *testing.T) {
 	service := &Service{now: func() time.Time { return time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC) }}
 	seen := make(map[string]bool)
 	for range 32 {
-		sum, token, expiresAt, err := service.newToken()
+		sum, token, expiresAt, err := service.newToken(service.now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -47,7 +47,8 @@ func TestTokensAreOpaqueAndUnique(t *testing.T) {
 	}
 }
 
-// TestServicePostgres 覆盖 IT-01/IT-12 的账号切换与首次改密路径。
+// TestServicePostgres 覆盖 IT-01/IT-12：临时密码登录、首次改密进入待绑、
+// 绑定邮箱激活后进入课程，以及日常改密必须提交原邮箱验证码。
 // 需要独立 PostgreSQL 测试库：YANGAI_DB_INTEGRATION=1 且 PGDATABASE 以 _test 结尾。
 func TestServicePostgres(t *testing.T) {
 	db := newIntegrationDB(t)
@@ -56,16 +57,15 @@ func TestServicePostgres(t *testing.T) {
 		login    = "000101"
 		tempPass = "temp-password"
 		newPass  = "next-password"
+		daily    = "daily-password"
+		target   = "000101@example.invalid"
 	)
 	hash, err := bcrypt.GenerateFromPassword([]byte(tempPass), bcrypt.DefaultCost)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var accountID, courseID int64
-	if err := db.QueryRow(ctx, "INSERT INTO courses(code, name) VALUES ('M1','测试班') RETURNING id").
-		Scan(&courseID); err != nil {
-		t.Fatal(err)
-	}
+	courseID := createCourse(t, db, "M1", "测试班")
+	var accountID int64
 	if err := db.QueryRow(ctx,
 		"INSERT INTO accounts(login, name, password_hash) VALUES ($1,'测试学生',$2) RETURNING id",
 		login, string(hash)).Scan(&accountID); err != nil {
@@ -78,6 +78,8 @@ func TestServicePostgres(t *testing.T) {
 	}
 
 	service := New(db)
+	sender := &fakeMailer{}
+	service.UseMailer(sender, MailPolicy{Interval: time.Nanosecond})
 
 	// 错误凭据统一拒绝，不区分账号是否存在。
 	if _, _, err := service.Login(ctx, login, "wrong-password", ""); !errors.Is(err, ErrInvalidCredentials) {
@@ -87,40 +89,43 @@ func TestServicePostgres(t *testing.T) {
 		t.Fatalf("unknown account: %v", err)
 	}
 
-	// 临时密码只签发受限会话，且响应不含身份与课程。
+	// 临时密码只签发 must_change 受限会话，且响应不含身份与课程。
 	restrictedToken, restricted, err := service.Login(ctx, login, tempPass, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !restricted.MustChange || restricted.Name != "" || len(restricted.Courses) != 0 {
+	if restricted.Activation != ActivationMustChange || restricted.Name != "" || len(restricted.Courses) != 0 {
 		t.Fatalf("restricted view leaked fields: %+v", restricted)
 	}
 	view, err := service.Resolve(ctx, restrictedToken)
-	if err != nil || !view.MustChange {
+	if err != nil || view.Activation != ActivationMustChange {
 		t.Fatalf("resolve restricted: %+v %v", view, err)
+	}
+	if _, err := service.Profile(ctx, restrictedToken); !errors.Is(err, ErrSessionRestricted) {
+		t.Fatalf("restricted profile: %v", err)
 	}
 
 	// 改密失败不解除限制。
-	if _, _, err := service.ChangePassword(ctx, restrictedToken, "wrong-password", newPass); !errors.Is(err, ErrPasswordMismatch) {
+	if _, _, err := service.ChangePassword(ctx, restrictedToken, "wrong-password", newPass, nil); !errors.Is(err, ErrPasswordMismatch) {
 		t.Fatalf("wrong current password: %v", err)
 	}
-	if _, _, err := service.ChangePassword(ctx, restrictedToken, tempPass, "short"); !errors.Is(err, ErrPasswordPolicy) {
+	if _, _, err := service.ChangePassword(ctx, restrictedToken, tempPass, "short", nil); !errors.Is(err, ErrPasswordPolicy) {
 		t.Fatalf("policy violation: %v", err)
 	}
-	if _, _, err := service.ChangePassword(ctx, restrictedToken, tempPass, tempPass); !errors.Is(err, ErrPasswordReused) {
+	if _, _, err := service.ChangePassword(ctx, restrictedToken, tempPass, tempPass, nil); !errors.Is(err, ErrPasswordReused) {
 		t.Fatalf("reused password: %v", err)
 	}
-	if view, err := service.Resolve(ctx, restrictedToken); err != nil || !view.MustChange {
+	if view, err := service.Resolve(ctx, restrictedToken); err != nil || view.Activation != ActivationMustChange {
 		t.Fatalf("failed change must keep the restriction: %+v %v", view, err)
 	}
 
-	// 改密成功：签发普通会话，旧会话不可重放。
-	ordinaryToken, ordinary, err := service.ChangePassword(ctx, restrictedToken, tempPass, newPass)
+	// 首次改密成功：签发待绑会话，旧会话与临时密码立即失效。
+	pendingToken, pending, err := service.ChangePassword(ctx, restrictedToken, tempPass, newPass, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ordinary.MustChange || ordinary.Login != login || len(ordinary.Courses) != 1 {
-		t.Fatalf("ordinary view: %+v", ordinary)
+	if pending.Activation != ActivationPendingEmail || pending.Name != "" || len(pending.Courses) != 0 {
+		t.Fatalf("pending view leaked fields: %+v", pending)
 	}
 	if _, err := service.Resolve(ctx, restrictedToken); !errors.Is(err, ErrSessionInvalid) {
 		t.Fatalf("old session still valid: %v", err)
@@ -128,35 +133,98 @@ func TestServicePostgres(t *testing.T) {
 	if _, _, err := service.Login(ctx, login, tempPass, ""); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("temporary password still valid: %v", err)
 	}
+	// 待绑阶段禁止改密，也不返回身份；重新登录仍停在本阶段。
+	if _, _, err := service.ChangePassword(ctx, pendingToken, newPass, daily, nil); !errors.Is(err, ErrSessionRestricted) {
+		t.Fatalf("pending change password: %v", err)
+	}
+	if _, err := service.Profile(ctx, pendingToken); !errors.Is(err, ErrSessionRestricted) {
+		t.Fatalf("pending profile: %v", err)
+	}
+	pendingToken, pending, err = service.Login(ctx, login, newPass, pendingToken)
+	if err != nil || pending.Activation != ActivationPendingEmail {
+		t.Fatalf("relogin pending: %+v %v", pending, err)
+	}
 
-	// 退出后重放旧凭证失败；重复退出仍成功。
-	if err := service.Logout(ctx, ordinaryToken); err != nil {
+	// 申请激活码：错误当前密码拒绝，正确后投递。
+	if _, err := service.RequestEmailVerification(ctx, pendingToken, EmailActivate, "wrong-password", target); !errors.Is(err, ErrPasswordMismatch) {
+		t.Fatalf("activation with wrong password: %v", err)
+	}
+	activation, err := service.RequestEmailVerification(ctx, pendingToken, EmailActivate, newPass, target)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := service.Logout(ctx, ordinaryToken); err != nil {
+	code := sender.codeFor(target)
+	if code == "" {
+		t.Fatal("验证码未投递")
+	}
+	wrong := "000000"
+	if code == wrong {
+		wrong = "111111"
+	}
+	if _, _, _, err := service.ConfirmEmailVerification(ctx, pendingToken, activation.ID, target, wrong, ""); !errors.Is(err, ErrCodeMismatch) {
+		t.Fatalf("wrong code: %v", err)
+	}
+	profile, activeToken, _, err := service.ConfirmEmailVerification(ctx, pendingToken, activation.ID, target, code, "")
+	if err != nil || profile.Email == nil || *profile.Email != target {
+		t.Fatalf("activate: %+v %v", profile, err)
+	}
+	active, err := service.Resolve(ctx, activeToken)
+	if err != nil || active.Activation != ActivationActive || len(active.Courses) != 1 {
+		t.Fatalf("active view: %+v %v", active, err)
+	}
+	if _, err := service.Resolve(ctx, pendingToken); !errors.Is(err, ErrSessionInvalid) {
+		t.Fatalf("pending session still valid after activation: %v", err)
+	}
+
+	// 退出后重放旧凭证失败；重复退出仍成功。
+	if err := service.Logout(ctx, activeToken); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Logout(ctx, activeToken); err != nil {
 		t.Fatalf("repeated logout: %v", err)
 	}
-	if _, err := service.Resolve(ctx, ordinaryToken); !errors.Is(err, ErrSessionInvalid) {
+	if _, err := service.Resolve(ctx, activeToken); !errors.Is(err, ErrSessionInvalid) {
 		t.Fatalf("logout did not revoke: %v", err)
 	}
 
-	// 新密码可登录，且登录轮换旧 Cookie 会话。
-	firstToken, first, err := service.Login(ctx, login, newPass, "")
-	if err != nil || first.MustChange {
-		t.Fatalf("login with new password: %+v %v", first, err)
+	// 新密码可登录，登录轮换旧 Cookie 会话。
+	token2, view2, err := service.Login(ctx, login, newPass, "")
+	if err != nil || view2.Activation != ActivationActive {
+		t.Fatalf("login with new password: %+v %v", view2, err)
 	}
-	if _, _, err := service.Login(ctx, login, newPass, firstToken); err != nil {
+	if _, _, err := service.Login(ctx, login, newPass, token2); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Resolve(ctx, firstToken); !errors.Is(err, ErrSessionInvalid) {
+	if _, err := service.Resolve(ctx, token2); !errors.Is(err, ErrSessionInvalid) {
 		t.Fatalf("rotated session still valid: %v", err)
+	}
+
+	// 日常改密必须提交原邮箱验证码。
+	token3, _, err := service.Login(ctx, login, newPass, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := service.ChangePassword(ctx, token3, newPass, daily, nil); !errors.Is(err, ErrCodeMismatch) {
+		t.Fatalf("daily change without code: %v", err)
+	}
+	password, err := service.RequestEmailVerification(ctx, token3, EmailChangePassword, newPass, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dailyToken, dailyView, err := service.ChangePassword(ctx, token3, newPass, daily,
+		&PasswordVerification{ID: password.ID, Code: sender.codeFor(target)})
+	if err != nil || dailyView.Activation != ActivationActive {
+		t.Fatalf("daily change: %+v %v", dailyView, err)
+	}
+	if _, err := service.Resolve(ctx, token3); !errors.Is(err, ErrSessionInvalid) {
+		t.Fatalf("daily change did not revoke old session: %v", err)
 	}
 
 	// 停用账号后既有会话失效。
 	if _, err := db.Exec(ctx, "UPDATE accounts SET active=false WHERE id=$1", accountID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Resolve(ctx, ordinaryToken); !errors.Is(err, ErrSessionInvalid) {
+	if _, err := service.Resolve(ctx, dailyToken); !errors.Is(err, ErrSessionInvalid) {
 		t.Fatalf("inactive account resolved: %v", err)
 	}
 }
@@ -169,8 +237,8 @@ func TestAccountSwitchIsolation(t *testing.T) {
 
 	courseA := createCourse(t, db, "M1-A", "甲班")
 	courseB := createCourse(t, db, "M1-B", "乙班")
-	createMember(t, db, courseA, "000101", "学生甲", "password-a", false)
-	createMember(t, db, courseB, "000102", "学生乙", "password-b", false)
+	createMember(t, db, courseA, "000101", "学生甲", "password-a", ActivationActive)
+	createMember(t, db, courseB, "000102", "学生乙", "password-b", ActivationActive)
 
 	tokenA, viewA, err := service.Login(ctx, "000101", "password-a", "")
 	if err != nil {
@@ -255,7 +323,7 @@ func createCourse(t *testing.T, db *pgx.Conn, code, name string) int64 {
 	return id
 }
 
-func createMember(t *testing.T, db *pgx.Conn, courseID int64, login, name, password string, mustChange bool) int64 {
+func createMember(t *testing.T, db *pgx.Conn, courseID int64, login, name, password string, stage ActivationState) int64 {
 	t.Helper()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -263,9 +331,24 @@ func createMember(t *testing.T, db *pgx.Conn, courseID int64, login, name, passw
 	}
 	ctx := t.Context()
 	var id int64
-	if err := db.QueryRow(ctx,
-		"INSERT INTO accounts(login, name, password_hash, must_change) VALUES ($1,$2,$3,$4) RETURNING id",
-		login, name, string(hash), mustChange).Scan(&id); err != nil {
+	switch stage {
+	case ActivationActive:
+		// 已激活账号必须有已验证邮箱。
+		err = db.QueryRow(ctx,
+			`INSERT INTO accounts(login, name, password_hash, must_change, activation_state, email, email_verified_at)
+             VALUES ($1,$2,$3,false,'active',$4,now()) RETURNING id`,
+			login, name, string(hash), login+"@example.invalid").Scan(&id)
+	case ActivationPendingEmail:
+		err = db.QueryRow(ctx,
+			`INSERT INTO accounts(login, name, password_hash, must_change, activation_state)
+             VALUES ($1,$2,$3,false,'pending_email') RETURNING id`,
+			login, name, string(hash)).Scan(&id)
+	default:
+		err = db.QueryRow(ctx,
+			"INSERT INTO accounts(login, name, password_hash) VALUES ($1,$2,$3) RETURNING id",
+			login, name, string(hash)).Scan(&id)
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(ctx,

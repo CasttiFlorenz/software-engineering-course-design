@@ -49,6 +49,26 @@ type MailPolicy struct {
 	MaxAttempts int
 }
 
+// EmailPurpose 是客户端申请验证码时的操作意图。
+type EmailPurpose string
+
+const (
+	EmailActivate       EmailPurpose = "activate"
+	EmailChangePassword EmailPurpose = "change_password"
+	EmailChangeEmail    EmailPurpose = "change_email"
+)
+
+// VerificationPurpose 是验证码在库中的用途，换绑同组两条分别投递。
+type VerificationPurpose string
+
+const (
+	PurposeActivate       VerificationPurpose = "activate"
+	PurposeChangePassword VerificationPurpose = "change_password"
+	PurposeChangeOld      VerificationPurpose = "change_old"
+	PurposeChangeNew      VerificationPurpose = "change_new"
+	PurposeRecover        VerificationPurpose = "recover"
+)
+
 // ProfileView 是个人中心对外暴露的白名单字段，姓名、学号或工号与课程只读。
 type ProfileView struct {
 	AccountID int64
@@ -84,7 +104,7 @@ func (s *Service) Profile(ctx context.Context, token string) (ProfileView, error
 	if err != nil {
 		return ProfileView{}, err
 	}
-	if view.MustChange {
+	if view.Restricted() {
 		return ProfileView{}, ErrSessionRestricted
 	}
 	return s.profileOf(ctx, s.db, view)
@@ -109,43 +129,84 @@ func (s *Service) profileOf(ctx context.Context, q queryer, view SessionView) (P
 	return profile, nil
 }
 
-// RequestEmailVerification 核验普通会话与当前密码，按账号限频后作废旧请求并投递验证码。
-// 邮件服务未获受理时请求作废，返回 ErrMailUnavailable，原邮箱保持不变。
-func (s *Service) RequestEmailVerification(ctx context.Context, token, currentPassword, targetEmail string) (PendingVerification, error) {
+// RequestEmailVerification 核验会话阶段与当前密码，按账号限频后作废同用途旧组并投递验证码。
+// 换绑在同一组内分别向原地址与新地址发码，返回新地址记录编号。
+func (s *Service) RequestEmailVerification(ctx context.Context, token string, purpose EmailPurpose, currentPassword, targetEmail string) (PendingVerification, error) {
 	targetEmail = strings.TrimSpace(targetEmail)
-	if !validEmail(targetEmail) {
-		return PendingVerification{}, ErrEmailInvalid
-	}
-	view, err := s.Resolve(ctx, token)
-	if err != nil {
-		return PendingVerification{}, err
-	}
-	if view.MustChange {
-		return PendingVerification{}, ErrSessionRestricted
+	switch purpose {
+	case EmailActivate, EmailChangeEmail:
+		if !validEmail(targetEmail) {
+			return PendingVerification{}, ErrEmailInvalid
+		}
+	case EmailChangePassword:
+		if targetEmail != "" {
+			return PendingVerification{}, ErrEmailInvalid
+		}
+	default:
+		return PendingVerification{}, ErrActivationStage
 	}
 	if currentPassword == "" {
 		return PendingVerification{}, ErrPasswordMismatch
 	}
 
-	now := s.now()
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return PendingVerification{}, err
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
 
-	var hash string
-	err = tx.QueryRow(ctx, `SELECT a.password_hash FROM sessions s JOIN accounts a ON a.id=s.account_id
-        WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > $2 AND a.active
-        FOR UPDATE OF a`, digest(token), now).Scan(&hash)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return PendingVerification{}, ErrSessionInvalid
-	}
+	session, err := s.lockSession(ctx, tx, token)
 	if err != nil {
 		return PendingVerification{}, err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(currentPassword)) != nil {
+	now := session.Now
+	switch purpose {
+	case EmailActivate:
+		if session.Activation == ActivationMustChange {
+			return PendingVerification{}, ErrSessionRestricted
+		}
+		if session.Activation != ActivationPendingEmail {
+			return PendingVerification{}, ErrActivationStage
+		}
+	case EmailChangePassword, EmailChangeEmail:
+		if session.Activation != ActivationActive {
+			return PendingVerification{}, ErrSessionRestricted
+		}
+	}
+	if bcrypt.CompareHashAndPassword([]byte(session.PasswordHash), []byte(currentPassword)) != nil {
 		return PendingVerification{}, ErrPasswordMismatch
+	}
+
+	var registered pgtype.Text
+	if err := tx.QueryRow(ctx, "SELECT email FROM accounts WHERE id=$1", session.AccountID).
+		Scan(&registered); err != nil {
+		return PendingVerification{}, err
+	}
+	type delivery struct {
+		purpose VerificationPurpose
+		target  string
+	}
+	var deliveries []delivery
+	switch purpose {
+	case EmailActivate:
+		deliveries = []delivery{{PurposeActivate, targetEmail}}
+	case EmailChangePassword:
+		if !registered.Valid {
+			return PendingVerification{}, ErrActivationStage
+		}
+		deliveries = []delivery{{PurposeChangePassword, registered.String}}
+	case EmailChangeEmail:
+		if !registered.Valid {
+			return PendingVerification{}, ErrActivationStage
+		}
+		if strings.EqualFold(registered.String, targetEmail) {
+			return PendingVerification{}, ErrEmailMismatch
+		}
+		deliveries = []delivery{{PurposeChangeOld, registered.String}, {PurposeChangeNew, targetEmail}}
+	}
+	purposes := make([]string, 0, len(deliveries))
+	for _, item := range deliveries {
+		purposes = append(purposes, string(item.purpose))
 	}
 
 	// 按账号限制发送频率：间隔内的重复请求不产生新请求，也不覆盖旧请求。
@@ -154,7 +215,7 @@ func (s *Service) RequestEmailVerification(ctx context.Context, token, currentPa
 	if err := tx.QueryRow(ctx,
 		`SELECT count(*) FROM email_verifications
          WHERE account_id=$1 AND created_at > $2 AND invalidated_at IS NULL`,
-		view.AccountID, now.Add(-s.policy.Interval)).Scan(&recent); err != nil {
+		session.AccountID, now.Add(-s.policy.Interval)).Scan(&recent); err != nil {
 		return PendingVerification{}, err
 	}
 	if recent > 0 {
@@ -165,157 +226,301 @@ func (s *Service) RequestEmailVerification(ctx context.Context, token, currentPa
 		return PendingVerification{}, ErrMailUnavailable
 	}
 
-	if _, err := tx.Exec(ctx,
-		`UPDATE email_verifications SET invalidated_at=$2
-         WHERE account_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL`,
-		view.AccountID, now); err != nil {
+	// 新请求只替代相同操作的旧组，其他用途的在途请求保持有效。
+	if _, err := tx.Exec(ctx, `UPDATE email_verifications SET invalidated_at=$2
+         WHERE account_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL AND purpose = ANY($3)`,
+		session.AccountID, now, purposes); err != nil {
 		return PendingVerification{}, err
 	}
-	code, err := verificationCode()
+
+	group, err := verificationGroup()
 	if err != nil {
 		return PendingVerification{}, err
 	}
 	expiresAt := now.Add(s.policy.TTL)
-	var id int64
-	if err := tx.QueryRow(ctx,
-		`INSERT INTO email_verifications(account_id, target_email, code_hash, created_at, expires_at)
-         VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-		view.AccountID, targetEmail, digest(code), now, expiresAt).Scan(&id); err != nil {
-		return PendingVerification{}, err
+	type issued struct {
+		id      int64
+		target  string
+		code    string
+		purpose VerificationPurpose
+	}
+	rows := make([]issued, 0, len(deliveries))
+	for _, item := range deliveries {
+		code, err := verificationCode()
+		if err != nil {
+			return PendingVerification{}, err
+		}
+		var id int64
+		if err := tx.QueryRow(ctx,
+			`INSERT INTO email_verifications(account_id, group_id, purpose, target_email, code_hash, created_at, expires_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+			session.AccountID, group, item.purpose, item.target, digest(code), now, expiresAt).Scan(&id); err != nil {
+			return PendingVerification{}, err
+		}
+		rows = append(rows, issued{id: id, target: item.target, code: code, purpose: item.purpose})
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return PendingVerification{}, err
 	}
 
-	// 事务提交后才投递；失败立即作废本次请求，原邮箱不变。
-	if err := s.mail.SendVerification(ctx, fmt.Sprintf("email-verification/%d", id), targetEmail, code, expiresAt); err != nil {
-		_, _ = s.db.Exec(context.Background(),
-			`UPDATE email_verifications SET invalidated_at=$2
-             WHERE id=$1 AND accepted_at IS NULL AND consumed_at IS NULL`, id, s.now())
-		return PendingVerification{}, ErrMailUnavailable
+	// 事务提交后才投递；任一封失败则整组失效，原邮箱不变。
+	for _, row := range rows {
+		if err := s.mail.SendVerification(ctx, fmt.Sprintf("email-verification/%d", row.id), row.target, row.code, expiresAt); err != nil {
+			s.invalidateGroup(context.Background(), group)
+			return PendingVerification{}, ErrMailUnavailable
+		}
 	}
-	// 仅在请求仍最新、未失效、未过期时记录受理时间；迟到回执不能复活旧请求。
-	tag, err := s.db.Exec(ctx,
-		`UPDATE email_verifications SET accepted_at=$2
-         WHERE id=$1 AND accepted_at IS NULL AND consumed_at IS NULL AND invalidated_at IS NULL AND expires_at > $2`,
-		id, s.now())
+	// 仅当整组仍为最新且有效时记录受理时间；迟到回执不能复活旧请求。
+	tag, err := s.db.Exec(ctx, `UPDATE email_verifications SET accepted_at=$2
+         WHERE group_id=$1 AND accepted_at IS NULL AND consumed_at IS NULL
+           AND invalidated_at IS NULL AND expires_at > $2`, group, s.now())
 	if err != nil {
 		return PendingVerification{}, err
 	}
-	if tag.RowsAffected() == 0 {
+	if int(tag.RowsAffected()) != len(rows) {
+		s.invalidateGroup(context.Background(), group)
 		return PendingVerification{}, ErrVerificationUnavailable
 	}
-	return PendingVerification{ID: id, ExpiresAt: expiresAt}, nil
+	last := rows[len(rows)-1]
+	if last.purpose != PurposeChangeNew {
+		for _, row := range rows {
+			if row.purpose == PurposeChangeNew {
+				last = row
+			}
+		}
+	}
+	return PendingVerification{ID: last.id, ExpiresAt: expiresAt}, nil
 }
 
-// ConfirmEmailVerification 校验本人最新已受理、目标一致且未过期的请求，错码计次，
-// 成功后在同一事务内消费验证码并更新已验证邮箱。
-func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id int64, targetEmail, code string) (ProfileView, error) {
+// ConfirmEmailVerification 校验本组验证码，成功后在同一事务内消费本组、更新邮箱、
+// 使其余验证码与旧会话失效并签发新的普通会话。
+func (s *Service) ConfirmEmailVerification(ctx context.Context, token string, id int64, targetEmail, code, oldCode string) (ProfileView, string, time.Time, error) {
 	targetEmail = strings.TrimSpace(targetEmail)
 	code = strings.TrimSpace(code)
+	oldCode = strings.TrimSpace(oldCode)
 	if !validEmail(targetEmail) {
-		return ProfileView{}, ErrEmailInvalid
+		return ProfileView{}, "", time.Time{}, ErrEmailInvalid
 	}
 	if len(code) != verificationCodeLength || strings.Trim(code, "0123456789") != "" {
-		return ProfileView{}, ErrCodeMismatch
+		return ProfileView{}, "", time.Time{}, ErrCodeMismatch
 	}
-	view, err := s.Resolve(ctx, token)
-	if err != nil {
-		return ProfileView{}, err
-	}
-	if view.MustChange {
-		return ProfileView{}, ErrSessionRestricted
+	if oldCode != "" && (len(oldCode) != verificationCodeLength || strings.Trim(oldCode, "0123456789") != "") {
+		return ProfileView{}, "", time.Time{}, ErrCodeMismatch
 	}
 
-	now := s.now()
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return ProfileView{}, err
+		return ProfileView{}, "", time.Time{}, err
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
 
-	var accountID int64
-	err = tx.QueryRow(ctx, `SELECT a.id FROM sessions s JOIN accounts a ON a.id=s.account_id
-        WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > $2 AND a.active
-        FOR UPDATE OF a`, digest(token), now).Scan(&accountID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ProfileView{}, ErrSessionInvalid
-	}
+	session, err := s.lockSession(ctx, tx, token)
 	if err != nil {
-		return ProfileView{}, err
+		return ProfileView{}, "", time.Time{}, err
 	}
+	now := session.Now
 
-	var (
-		target                            string
-		codeHash                          []byte
-		expiresAt                         time.Time
-		attempts                          int
-		acceptedAt, consumedAt, invalidAt pgtype.Timestamptz
-	)
-	err = tx.QueryRow(ctx, `SELECT target_email, code_hash, accepted_at, expires_at, failed_attempts,
-            consumed_at, invalidated_at FROM email_verifications WHERE id=$1 AND account_id=$2 FOR UPDATE`,
-		id, accountID).Scan(&target, &codeHash, &acceptedAt, &expiresAt, &attempts, &consumedAt, &invalidAt)
+	row, err := s.lockVerification(ctx, tx, id, session.AccountID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ProfileView{}, ErrVerificationNotFound
+		return ProfileView{}, "", time.Time{}, ErrVerificationNotFound
 	}
 	if err != nil {
-		return ProfileView{}, err
+		return ProfileView{}, "", time.Time{}, err
 	}
-	if consumedAt.Valid {
-		return ProfileView{}, ErrVerificationUnavailable
-	}
-	// 错码次数耗尽的请求按频率类错误提示，便于客户端引导重新申请。
-	if attempts >= s.policy.MaxAttempts {
-		return ProfileView{}, ErrTooFrequent
-	}
-	if invalidAt.Valid || !acceptedAt.Valid {
-		return ProfileView{}, ErrVerificationUnavailable
-	}
-	if !now.Before(expiresAt) {
-		// 恰好到期同样拒绝，并提交失效记录以免继续尝试。
-		if _, err := tx.Exec(ctx, `UPDATE email_verifications SET invalidated_at=$2 WHERE id=$1`, id, now); err != nil {
-			return ProfileView{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return ProfileView{}, err
-		}
-		return ProfileView{}, ErrVerificationUnavailable
-	}
-	if target != targetEmail {
-		return ProfileView{}, ErrEmailMismatch
-	}
-	if subtle.ConstantTimeCompare(codeHash, digest(code)) != 1 {
-		// 错码计次必须提交，否则无法在下一次请求中累计到上限。
-		attempts++
-		var err error
-		if attempts >= s.policy.MaxAttempts {
-			_, err = tx.Exec(ctx,
-				`UPDATE email_verifications SET failed_attempts=$2, invalidated_at=$3 WHERE id=$1`,
-				id, attempts, now)
-		} else {
-			_, err = tx.Exec(ctx, `UPDATE email_verifications SET failed_attempts=$2 WHERE id=$1`, id, attempts)
+	// 客户端只持有新地址记录编号；提交同组原地址编号时按组定位新地址记录。
+	if row.Purpose == PurposeChangeOld {
+		row, err = s.lockGroupPurpose(ctx, tx, row.GroupID, PurposeChangeNew)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
 		}
 		if err != nil {
-			return ProfileView{}, err
+			return ProfileView{}, "", time.Time{}, err
+		}
+	}
+	if row.Purpose != PurposeActivate && row.Purpose != PurposeChangeNew {
+		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+	}
+	expected := ActivationPendingEmail
+	if row.Purpose == PurposeChangeNew {
+		expected = ActivationActive
+	}
+	if row.ConsumedAt.Valid {
+		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+	}
+	// 错码次数耗尽的请求按频率类错误提示，便于客户端引导重新申请。
+	if row.Attempts >= s.policy.MaxAttempts {
+		return ProfileView{}, "", time.Time{}, ErrTooFrequent
+	}
+	if row.InvalidatedAt.Valid || !row.AcceptedAt.Valid {
+		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+	}
+	if !now.Before(row.ExpiresAt) {
+		// 恰好到期同样拒绝，并提交失效记录以免继续尝试。
+		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, now); err != nil {
+			return ProfileView{}, "", time.Time{}, err
 		}
 		if err := tx.Commit(ctx); err != nil {
-			return ProfileView{}, err
+			return ProfileView{}, "", time.Time{}, err
 		}
-		return ProfileView{}, ErrCodeMismatch
+		return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+	}
+	if row.TargetEmail != targetEmail {
+		return ProfileView{}, "", time.Time{}, ErrEmailMismatch
+	}
+	if session.Activation != expected {
+		return ProfileView{}, "", time.Time{}, ErrActivationStage
 	}
 
-	// 消费验证码与更新地址必须同一事务提交，任一步失败都保留旧地址。
-	if _, err := tx.Exec(ctx, `UPDATE email_verifications SET consumed_at=$2 WHERE id=$1`, id, now); err != nil {
-		return ProfileView{}, err
+	var oldRow *verificationRow
+	if row.Purpose == PurposeChangeNew {
+		// 换绑必须同时提供原地址与新地址验证码，任一不通过都不改动绑定。
+		if oldCode == "" {
+			if err := s.countMismatch(ctx, tx, row, now); err != nil {
+				return ProfileView{}, "", time.Time{}, err
+			}
+			return ProfileView{}, "", time.Time{}, ErrCodeMismatch
+		}
+		old, err := s.lockGroupPurpose(ctx, tx, row.GroupID, PurposeChangeOld)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+		}
+		if err != nil {
+			return ProfileView{}, "", time.Time{}, err
+		}
+		if old.ConsumedAt.Valid || old.InvalidatedAt.Valid || !old.AcceptedAt.Valid || !now.Before(old.ExpiresAt) {
+			return ProfileView{}, "", time.Time{}, ErrVerificationUnavailable
+		}
+		oldRow = &old
 	}
-	if _, err := tx.Exec(ctx, `UPDATE accounts SET email=$2, email_verified_at=$3 WHERE id=$1`,
-		accountID, targetEmail, now); err != nil {
-		return ProfileView{}, err
+	if subtle.ConstantTimeCompare(row.CodeHash, digest(code)) != 1 {
+		if err := s.countMismatch(ctx, tx, row, now); err != nil {
+			return ProfileView{}, "", time.Time{}, err
+		}
+		return ProfileView{}, "", time.Time{}, ErrCodeMismatch
+	}
+	if oldRow != nil && subtle.ConstantTimeCompare(oldRow.CodeHash, digest(oldCode)) != 1 {
+		if err := s.countMismatch(ctx, tx, row, now); err != nil {
+			return ProfileView{}, "", time.Time{}, err
+		}
+		return ProfileView{}, "", time.Time{}, ErrCodeMismatch
+	}
+
+	// 消费、更新邮箱、作废其余验证码与旧会话必须同一事务提交，任一步失败都保留旧地址。
+	if _, err := tx.Exec(ctx, `UPDATE email_verifications SET consumed_at=$2
+        WHERE group_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL`, row.GroupID, now); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE email_verifications SET invalidated_at=$2
+        WHERE account_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL AND group_id<>$3`,
+		session.AccountID, now, row.GroupID); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET email=$2, email_verified_at=$3,
+        activation_state='active', must_change=false WHERE id=$1`,
+		session.AccountID, targetEmail, now); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	if _, err := tx.Exec(ctx, "UPDATE sessions SET revoked_at=$2 WHERE account_id=$1 AND revoked_at IS NULL",
+		session.AccountID, now); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	raw, newToken, expiresAt, err := s.newToken(now)
+	if err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	if _, err := tx.Exec(ctx,
+		"INSERT INTO sessions(token_hash, account_id, restricted, expires_at) VALUES ($1,$2,false,$3)",
+		raw, session.AccountID, expiresAt); err != nil {
+		return ProfileView{}, "", time.Time{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ProfileView{}, err
+		return ProfileView{}, "", time.Time{}, err
 	}
-	return ProfileView{AccountID: accountID, Login: view.Login, Name: view.Name, Courses: view.Courses, Email: &targetEmail}, nil
+
+	view := SessionView{AccountID: session.AccountID, Activation: ActivationActive, ExpiresAt: expiresAt}
+	if err := s.db.QueryRow(ctx, "SELECT login, name FROM accounts WHERE id=$1", session.AccountID).
+		Scan(&view.Login, &view.Name); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	if view.Courses, err = s.courses(ctx, session.AccountID); err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	profile, err := s.profileOf(ctx, s.db, view)
+	if err != nil {
+		return ProfileView{}, "", time.Time{}, err
+	}
+	return profile, newToken, expiresAt, nil
+}
+
+// verificationRow 是一条验证码记录在锁内的事实。
+type verificationRow struct {
+	ID            int64
+	GroupID       string
+	Purpose       VerificationPurpose
+	TargetEmail   string
+	CodeHash      []byte
+	AcceptedAt    pgtype.Timestamptz
+	ExpiresAt     time.Time
+	Attempts      int
+	ConsumedAt    pgtype.Timestamptz
+	InvalidatedAt pgtype.Timestamptz
+}
+
+const verificationColumns = `id, group_id::text, purpose, target_email, code_hash, accepted_at,
+    expires_at, failed_attempts, consumed_at, invalidated_at`
+
+// lockVerification 按编号与账号锁一条记录，避免跨账号确认。
+func (s *Service) lockVerification(ctx context.Context, tx pgx.Tx, id, accountID int64) (verificationRow, error) {
+	var (
+		row     verificationRow
+		purpose string
+	)
+	err := tx.QueryRow(ctx, `SELECT `+verificationColumns+`
+        FROM email_verifications WHERE id=$1 AND account_id=$2 FOR UPDATE`, id, accountID).
+		Scan(&row.ID, &row.GroupID, &purpose, &row.TargetEmail, &row.CodeHash, &row.AcceptedAt,
+			&row.ExpiresAt, &row.Attempts, &row.ConsumedAt, &row.InvalidatedAt)
+	row.Purpose = VerificationPurpose(purpose)
+	return row, err
+}
+
+// lockGroupPurpose 在同一组内按用途定位记录。
+func (s *Service) lockGroupPurpose(ctx context.Context, tx pgx.Tx, group string, purpose VerificationPurpose) (verificationRow, error) {
+	var (
+		row     verificationRow
+		scanned string
+	)
+	err := tx.QueryRow(ctx, `SELECT `+verificationColumns+`
+        FROM email_verifications WHERE group_id=$1 AND purpose=$2 FOR UPDATE`, group, purpose).
+		Scan(&row.ID, &row.GroupID, &scanned, &row.TargetEmail, &row.CodeHash, &row.AcceptedAt,
+			&row.ExpiresAt, &row.Attempts, &row.ConsumedAt, &row.InvalidatedAt)
+	row.Purpose = VerificationPurpose(scanned)
+	return row, err
+}
+
+// countMismatch 提交错码计次；达到上限时整组失效。
+func (s *Service) countMismatch(ctx context.Context, tx pgx.Tx, row verificationRow, now time.Time) error {
+	attempts := row.Attempts + 1
+	if attempts >= s.policy.MaxAttempts {
+		if err := s.invalidateGroupTx(ctx, tx, row.GroupID, now); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, "UPDATE email_verifications SET failed_attempts=$2 WHERE id=$1",
+		row.ID, attempts); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Service) invalidateGroupTx(ctx context.Context, tx pgx.Tx, group string, now time.Time) error {
+	_, err := tx.Exec(ctx, `UPDATE email_verifications SET invalidated_at=$2
+        WHERE group_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL`, group, now)
+	return err
+}
+
+func (s *Service) invalidateGroup(ctx context.Context, group string) {
+	_, _ = s.db.Exec(ctx, `UPDATE email_verifications SET invalidated_at=$2
+        WHERE group_id=$1 AND consumed_at IS NULL AND invalidated_at IS NULL`, group, s.now())
 }
 
 // validEmail 只接受可解析且与原文一致的地址，拒绝含空白的输入。
@@ -338,4 +543,15 @@ func verificationCode() (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf("%0*d", verificationCodeLength, value), nil
+}
+
+// verificationGroup 生成组编号，供同组多条记录共用。
+func verificationGroup() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
 }

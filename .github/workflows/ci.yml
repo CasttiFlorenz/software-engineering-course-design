@@ -97,7 +97,7 @@ jobs:
           docker compose cp /tmp/identity.test db:/tmp/identity.test
           docker compose exec -T -u postgres -e YANGAI_DB_INTEGRATION=1 db sh -ec '
             export PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"
-            exec /tmp/identity.test -test.v -test.run "^TestServicePostgres$|^TestAccountSwitchIsolation$|^TestEmailBindingFlow$|^TestEmailSendFailureKeepsBinding$|^TestEmailExpiry$|^TestEmailAttemptLimit$|^TestEmailConcurrentConfirm$"
+            exec /tmp/identity.test -test.v -test.run "^TestServicePostgres$|^TestAccountSwitchIsolation$|^TestActivationBindingFlow$|^TestEmailSendFailureKeepsBinding$|^TestEmailExpiry$|^TestEmailAttemptLimit$|^TestEmailConcurrentConfirm$|^TestEmailChangeRequiresBothCodes$|^TestLateReceiptConflicts$|^TestPasswordRecovery$"
           ' | tee identity.log
           grep -F -- '--- PASS: TestServicePostgres (' identity.log
           grep -F -- '--- PASS: TestAccountSwitchIsolation (' identity.log

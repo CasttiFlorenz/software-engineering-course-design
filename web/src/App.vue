@@ -3,26 +3,60 @@ import { onMounted, reactive, ref } from 'vue'
 import {
   ApiError,
   accountApi,
+  recoveryApi,
   sessionApi,
+  type ActivationState,
   type EmailPending,
   type Profile,
   type SessionView,
 } from './features/session/api'
 
-type Phase = 'checking' | 'login' | 'change' | 'home'
+type Phase = 'checking' | 'login' | 'recovery' | 'change' | 'pending' | 'home'
 
 const phase = ref<Phase>('checking')
+const activation = ref<ActivationState | null>(null)
 const session = ref<SessionView | null>(null)
 const profile = ref<Profile | null>(null)
-const pending = ref<EmailPending | null>(null)
+const activationPending = ref<EmailPending | null>(null)
+const changePending = ref<EmailPending | null>(null)
+const passwordPending = ref<EmailPending | null>(null)
 const notice = ref('')
 const emailNotice = ref('')
+const passwordNotice = ref('')
+const recoveryNotice = ref('')
 const submitting = ref(false)
 const health = ref('')
 
 const loginForm = reactive({ login: '', password: '' })
-const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const emailForm = reactive({ currentPassword: '', targetEmail: '', code: '' })
+const recoveryForm = reactive({ login: '', code: '', newPassword: '' })
+const passwordForm = reactive({ currentPassword: '', newPassword: '', confirmPassword: '', code: '' })
+const emailForm = reactive({ currentPassword: '', targetEmail: '', code: '', oldCode: '' })
+const pendingForm = reactive({ currentPassword: '', targetEmail: '', code: '' })
+
+// 每次请求都有代次与取消句柄：退出或换号后旧响应与旧错误一律丢弃。
+let generation = 0
+let controller: AbortController | null = null
+
+function begin() {
+  controller?.abort()
+  controller = new AbortController()
+  generation += 1
+  return { signal: controller.signal, gen: generation }
+}
+
+function isStale(gen: number) {
+  return gen !== generation
+}
+
+function aborted(error: unknown, gen: number): boolean {
+  return isStale(gen) || (error instanceof DOMException && error.name === 'AbortError')
+}
+
+function finish(gen: number) {
+  if (!isStale(gen)) {
+    submitting.value = false
+  }
+}
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiError) {
@@ -31,41 +65,82 @@ function messageOf(error: unknown): string {
   return '网络异常，请稍后重试'
 }
 
-// 任何接口返回 401 都回到登录页，并清空上一位用户的个人信息。
+// 任何接口返回 401 都回到登录页，并清空上一位用户的个人信息与未完成请求。
 function resetToLogin(message: string) {
+  controller?.abort()
+  controller = null
+  generation += 1
   session.value = null
+  activation.value = null
   profile.value = null
-  pending.value = null
+  activationPending.value = null
+  changePending.value = null
+  passwordPending.value = null
+  submitting.value = false
+  notice.value = message
   emailNotice.value = ''
+  passwordNotice.value = ''
+  recoveryNotice.value = ''
   loginForm.login = ''
   loginForm.password = ''
+  recoveryForm.login = ''
+  recoveryForm.code = ''
+  recoveryForm.newPassword = ''
   passwordForm.currentPassword = ''
   passwordForm.newPassword = ''
   passwordForm.confirmPassword = ''
+  passwordForm.code = ''
   emailForm.currentPassword = ''
   emailForm.targetEmail = ''
   emailForm.code = ''
-  notice.value = message
+  emailForm.oldCode = ''
+  pendingForm.currentPassword = ''
+  pendingForm.targetEmail = ''
+  pendingForm.code = ''
   phase.value = 'login'
 }
 
+// 只按 activationState 判定阶段，mustChangePassword 不再参与路由。
 function apply(next: SessionView) {
+  submitting.value = false
   session.value = next
+  activation.value = next.activationState
   notice.value = ''
-  if (next.mustChangePassword) {
+  activationPending.value = null
+  changePending.value = null
+  passwordPending.value = null
+  if (next.activationState === 'must_change') {
     passwordForm.currentPassword = ''
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
     phase.value = 'change'
     return
   }
+  if (next.activationState === 'pending_email') {
+    phase.value = 'pending'
+    return
+  }
   phase.value = 'home'
+  profile.value = null
   void loadProfile()
 }
 
 // 个人中心资料只读，邮箱仅展示已验证地址。
 async function loadProfile() {
+  if (activation.value !== 'active') {
+    return
+  }
+  const { signal, gen } = begin()
   try {
-    profile.value = await accountApi.profile()
+    const next = await accountApi.profile(signal)
+    if (isStale(gen)) {
+      return
+    }
+    profile.value = next
   } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
     if (error instanceof ApiError && error.status === 401) {
       resetToLogin('会话已过期，请重新登录')
       return
@@ -75,9 +150,17 @@ async function loadProfile() {
 }
 
 async function restore() {
+  const { signal, gen } = begin()
   try {
-    apply(await sessionApi.current())
+    const view = await sessionApi.current(signal)
+    if (isStale(gen)) {
+      return
+    }
+    apply(view)
   } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
     if (error instanceof ApiError && error.status === 401) {
       resetToLogin('')
       return
@@ -91,94 +174,340 @@ async function submitLogin() {
     notice.value = '请填写学号或工号与密码'
     return
   }
+  const { signal, gen } = begin()
   submitting.value = true
   try {
-    apply(await sessionApi.login(loginForm.login, loginForm.password))
+    const view = await sessionApi.login(loginForm.login, loginForm.password, signal)
+    if (isStale(gen)) {
+      return
+    }
     loginForm.password = ''
+    apply(view)
   } catch (error) {
-    notice.value = messageOf(error)
-  } finally {
-    submitting.value = false
-  }
-}
-
-async function submitPassword() {
-  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    notice.value = '两次输入的新密码不一致'
-    return
-  }
-  submitting.value = true
-  try {
-    apply(await sessionApi.changePassword(passwordForm.currentPassword, passwordForm.newPassword))
-    passwordForm.currentPassword = ''
-    passwordForm.newPassword = ''
-    passwordForm.confirmPassword = ''
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+    if (aborted(error, gen)) {
       return
     }
     notice.value = messageOf(error)
   } finally {
-    submitting.value = false
+    finish(gen)
   }
 }
 
-// 发送验证码：失败时保留原邮箱与表单，用户可直接重试。
+// 首次改密只核验当前密码；日常改密必须同时提交原邮箱验证码。
+async function submitPassword() {
+  const firstChange = phase.value === 'change'
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    notice.value = '两次输入的新密码不一致'
+    return
+  }
+  if (!firstChange) {
+    if (!passwordPending.value) {
+      passwordNotice.value = '请先发送改密验证码'
+      return
+    }
+    if (!passwordForm.code) {
+      passwordNotice.value = '请输入收到的验证码'
+      return
+    }
+  }
+  const verification = passwordPending.value
+    ? { verificationId: passwordPending.value.verificationId, code: passwordForm.code }
+    : undefined
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    const view = await sessionApi.changePassword(
+      passwordForm.currentPassword,
+      passwordForm.newPassword,
+      firstChange ? undefined : verification,
+      signal,
+    )
+    if (isStale(gen)) {
+      return
+    }
+    passwordForm.currentPassword = ''
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
+    passwordForm.code = ''
+    passwordPending.value = null
+    passwordNotice.value = firstChange ? '' : '密码已更新，其他设备需重新登录。'
+    apply(view)
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    if (error instanceof ApiError && error.status === 401) {
+      resetToLogin('会话已过期，请重新登录')
+      return
+    }
+    if (error instanceof ApiError && error.status === 409) {
+      passwordPending.value = null
+      passwordNotice.value = '验证请求已失效，请重新发送验证码'
+      return
+    }
+    if (firstChange) {
+      notice.value = messageOf(error)
+    } else {
+      passwordNotice.value = messageOf(error)
+    }
+  } finally {
+    finish(gen)
+  }
+}
+
+// 申请改密验证码：限频或失败时保留原有请求与已填内容。
+async function requestPasswordCode() {
+  passwordNotice.value = ''
+  if (!passwordForm.currentPassword) {
+    passwordNotice.value = '请填写当前密码'
+    return
+  }
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    const pending = await accountApi.requestEmailVerification(
+      passwordForm.currentPassword,
+      '',
+      'change_password',
+      signal,
+    )
+    if (isStale(gen)) {
+      return
+    }
+    passwordPending.value = pending
+    passwordForm.code = ''
+    passwordNotice.value = '验证码已发送至已验证邮箱。'
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    if (error instanceof ApiError && error.status === 401) {
+      resetToLogin('会话已过期，请重新登录')
+      return
+    }
+    // 429 与其他失败都保留原请求和输入框，用户可直接重试。
+    passwordNotice.value = messageOf(error)
+  } finally {
+    finish(gen)
+  }
+}
+
+// 待绑阶段：申请激活码并确认目标邮箱。中断后重新登录仍停在本页。
+async function requestActivationCode() {
+  emailNotice.value = ''
+  if (!pendingForm.currentPassword || !pendingForm.targetEmail) {
+    emailNotice.value = '请填写当前密码与目标邮箱'
+    return
+  }
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    const pending = await accountApi.requestEmailVerification(
+      pendingForm.currentPassword,
+      pendingForm.targetEmail,
+      'activate',
+      signal,
+    )
+    if (isStale(gen)) {
+      return
+    }
+    activationPending.value = pending
+    pendingForm.code = ''
+    emailNotice.value = `验证码已发送至 ${pendingForm.targetEmail}，请在有效期前输入。`
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    if (error instanceof ApiError && error.status === 401) {
+      resetToLogin('会话已过期，请重新登录')
+      return
+    }
+    emailNotice.value = messageOf(error)
+  } finally {
+    finish(gen)
+  }
+}
+
+async function confirmActivation() {
+  if (!activationPending.value) {
+    return
+  }
+  if (!pendingForm.code) {
+    emailNotice.value = '请输入收到的验证码'
+    return
+  }
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    const next = await accountApi.confirmEmailVerification(
+      activationPending.value.verificationId,
+      pendingForm.targetEmail,
+      pendingForm.code,
+      undefined,
+      signal,
+    )
+    if (isStale(gen)) {
+      return
+    }
+    activationPending.value = null
+    pendingForm.currentPassword = ''
+    pendingForm.code = ''
+    profile.value = next
+    activation.value = 'active'
+    emailNotice.value = ''
+    notice.value = ''
+    phase.value = 'home'
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    if (error instanceof ApiError && error.status === 401) {
+      resetToLogin('会话已过期，请重新登录')
+      return
+    }
+    if (error instanceof ApiError && error.status === 409) {
+      activationPending.value = null
+      emailNotice.value = '验证请求已失效，请重新发送验证码'
+      return
+    }
+    emailNotice.value = messageOf(error)
+  } finally {
+    finish(gen)
+  }
+}
+
+// 换绑需要新地址码与原地址码各一封，任一不符都不改动绑定。
 async function requestEmailCode() {
   emailNotice.value = ''
   if (!emailForm.currentPassword || !emailForm.targetEmail) {
     emailNotice.value = '请填写当前密码与目标邮箱'
     return
   }
+  const { signal, gen } = begin()
   submitting.value = true
   try {
-    pending.value = await accountApi.requestEmailVerification(emailForm.currentPassword, emailForm.targetEmail)
+    const pending = await accountApi.requestEmailVerification(
+      emailForm.currentPassword,
+      emailForm.targetEmail,
+      'change_email',
+      signal,
+    )
+    if (isStale(gen)) {
+      return
+    }
+    changePending.value = pending
     emailForm.code = ''
-    emailNotice.value = `验证码已发送至 ${emailForm.targetEmail}，请在有效期前输入。`
+    emailForm.oldCode = ''
+    emailNotice.value = `验证码已分别发送至原邮箱与 ${emailForm.targetEmail}。`
   } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
     if (error instanceof ApiError && error.status === 401) {
       resetToLogin('会话已过期，请重新登录')
       return
     }
-    pending.value = null
     emailNotice.value = messageOf(error)
   } finally {
-    submitting.value = false
+    finish(gen)
   }
 }
 
-async function confirmEmail() {
-  if (!pending.value) {
+async function confirmEmailChange() {
+  if (!changePending.value) {
     return
   }
-  if (!emailForm.code) {
-    emailNotice.value = '请输入收到的验证码'
+  if (!emailForm.code || !emailForm.oldCode) {
+    emailNotice.value = '请填写两封邮件中的验证码'
     return
   }
+  const { signal, gen } = begin()
   submitting.value = true
   try {
-    profile.value = await accountApi.confirmEmailVerification(
-      pending.value.verificationId,
+    const next = await accountApi.confirmEmailVerification(
+      changePending.value.verificationId,
       emailForm.targetEmail,
       emailForm.code,
+      emailForm.oldCode,
+      signal,
     )
-    pending.value = null
+    if (isStale(gen)) {
+      return
+    }
+    changePending.value = null
     emailForm.currentPassword = ''
     emailForm.code = ''
-    emailNotice.value = '邮箱已验证，下次登录时显示该地址。'
+    emailForm.oldCode = ''
+    profile.value = next
+    emailNotice.value = '邮箱已更换，下次登录显示新地址。'
   } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
     if (error instanceof ApiError && error.status === 401) {
       resetToLogin('会话已过期，请重新登录')
       return
     }
+    if (error instanceof ApiError && error.status === 409) {
+      changePending.value = null
+      emailNotice.value = '验证请求已失效，请重新发送验证码'
+      return
+    }
     emailNotice.value = messageOf(error)
   } finally {
-    submitting.value = false
+    finish(gen)
+  }
+}
+
+async function requestRecovery() {
+  if (!recoveryForm.login.trim()) {
+    recoveryNotice.value = '请填写学号或工号'
+    return
+  }
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    await recoveryApi.request(recoveryForm.login, signal)
+    if (isStale(gen)) {
+      return
+    }
+    recoveryNotice.value = '如账号可找回，验证码已发送至已验证邮箱。'
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    recoveryNotice.value = messageOf(error)
+  } finally {
+    finish(gen)
+  }
+}
+
+async function confirmRecovery() {
+  if (!recoveryForm.code || !recoveryForm.newPassword) {
+    recoveryNotice.value = '请填写验证码与新密码'
+    return
+  }
+  const { signal, gen } = begin()
+  submitting.value = true
+  try {
+    await recoveryApi.confirm(recoveryForm.login, recoveryForm.code, recoveryForm.newPassword, signal)
+    if (isStale(gen)) {
+      return
+    }
+    resetToLogin('密码已重设，请使用新密码登录')
+  } catch (error) {
+    if (aborted(error, gen)) {
+      return
+    }
+    recoveryNotice.value = messageOf(error)
+  } finally {
+    finish(gen)
   }
 }
 
 async function logout() {
+  // 退出前取消所有未完成请求，避免旧响应把上一位用户的数据写回页面。
+  controller?.abort()
   submitting.value = true
   try {
     await sessionApi.logout()
@@ -189,9 +518,8 @@ async function logout() {
       resetToLogin('已退出登录')
       return
     }
-    notice.value = '退出失败，请检查网络后重试'
-  } finally {
     submitting.value = false
+    notice.value = '退出失败，请检查网络后重试'
   }
 }
 
@@ -229,11 +557,37 @@ onMounted(async () => {
         </label>
         <button type="submit" :disabled="submitting">登录</button>
       </form>
+      <button type="button" class="secondary" @click="phase = 'recovery'">忘记密码</button>
+    </section>
+
+    <section v-else-if="phase === 'recovery'">
+      <h2>找回密码</h2>
+      <p>验证码只会发送到该账号已验证的邮箱。为保护隐私，无论账号是否存在都显示同一提示。</p>
+      <form @submit.prevent="requestRecovery">
+        <label>
+          学号或工号
+          <input v-model="recoveryForm.login" autocomplete="username" required />
+        </label>
+        <button type="submit" :disabled="submitting">发送验证码</button>
+      </form>
+      <form @submit.prevent="confirmRecovery">
+        <label>
+          验证码
+          <input v-model="recoveryForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+        </label>
+        <label>
+          新密码
+          <input v-model="recoveryForm.newPassword" type="password" autocomplete="new-password" minlength="8" required />
+        </label>
+        <button type="submit" :disabled="submitting">重设密码</button>
+      </form>
+      <p v-if="recoveryNotice" role="status">{{ recoveryNotice }}</p>
+      <button type="button" class="secondary" @click="resetToLogin('')">返回登录</button>
     </section>
 
     <section v-else-if="phase === 'change'">
       <h2>首次登录：设置新密码</h2>
-      <p>临时密码只能查询会话、修改密码或退出。改密前无法访问课程与作业。</p>
+      <p>临时密码只能查询会话、修改密码或退出。改密后需要绑定邮箱才能进入课程。</p>
       <form @submit.prevent="submitPassword">
         <label>
           当前密码（临时密码）
@@ -247,9 +601,37 @@ onMounted(async () => {
           再次输入新密码
           <input v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
         </label>
-        <button type="submit" :disabled="submitting">保存并进入</button>
+        <button type="submit" :disabled="submitting">保存并继续</button>
         <button type="button" class="secondary" :disabled="submitting" @click="logout">退出</button>
       </form>
+    </section>
+
+    <section v-else-if="phase === 'pending'">
+      <h2>绑定邮箱</h2>
+      <p>激活完成前无法访问课程与作业。中断后可用新密码重新登录，继续本页。</p>
+      <form @submit.prevent="requestActivationCode">
+        <label>
+          当前密码
+          <input v-model="pendingForm.currentPassword" type="password" autocomplete="current-password" required />
+        </label>
+        <label>
+          目标邮箱
+          <input v-model="pendingForm.targetEmail" type="email" autocomplete="email" required />
+        </label>
+        <button type="submit" :disabled="submitting">发送验证码</button>
+      </form>
+      <form v-if="activationPending" @submit.prevent="confirmActivation">
+        <label>
+          验证码
+          <input v-model="pendingForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+        </label>
+        <button type="submit" :disabled="submitting">确认激活</button>
+        <button type="button" class="secondary" :disabled="submitting" @click="requestActivationCode">
+          重新发送
+        </button>
+      </form>
+      <p v-if="emailNotice" role="status">{{ emailNotice }}</p>
+      <button type="button" class="secondary" :disabled="submitting" @click="logout">退出</button>
     </section>
 
     <section v-else>
@@ -272,17 +654,21 @@ onMounted(async () => {
           <input v-model="emailForm.currentPassword" type="password" autocomplete="current-password" required />
         </label>
         <label>
-          目标邮箱
+          新邮箱
           <input v-model="emailForm.targetEmail" type="email" autocomplete="email" required />
         </label>
         <button type="submit" :disabled="submitting">发送验证码</button>
       </form>
-      <form v-if="pending" @submit.prevent="confirmEmail">
+      <form v-if="changePending" @submit.prevent="confirmEmailChange">
         <label>
-          验证码
+          新邮箱收到的验证码
           <input v-model="emailForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
         </label>
-        <button type="submit" :disabled="submitting">确认绑定</button>
+        <label>
+          原邮箱收到的验证码
+          <input v-model="emailForm.oldCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+        </label>
+        <button type="submit" :disabled="submitting">确认换绑</button>
         <button type="button" class="secondary" :disabled="submitting" @click="requestEmailCode">
           重新发送
         </button>
@@ -290,10 +676,17 @@ onMounted(async () => {
       <p v-if="emailNotice" role="status">{{ emailNotice }}</p>
 
       <h3>修改密码</h3>
-      <form @submit.prevent="submitPassword">
+      <form @submit.prevent="requestPasswordCode">
         <label>
           当前密码
           <input v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" :disabled="submitting">发送改密验证码</button>
+      </form>
+      <form @submit.prevent="submitPassword">
+        <label>
+          邮箱验证码
+          <input v-model="passwordForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
         </label>
         <label>
           新密码
@@ -305,6 +698,7 @@ onMounted(async () => {
         </label>
         <button type="submit" :disabled="submitting">保存新密码</button>
       </form>
+      <p v-if="passwordNotice" role="status">{{ passwordNotice }}</p>
 
       <button type="button" :disabled="submitting" @click="logout">退出登录</button>
     </section>

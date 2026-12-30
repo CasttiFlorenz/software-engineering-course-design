@@ -79,7 +79,8 @@ func seed(t *testing.T, db *pgxpool.Pool) fixture {
 		{&f.author, course, "student", &f.member}, {&f.other, course, "student", nil},
 		{&f.outsider, outsideCourse, "student", nil}, {&f.teacher, course, "teacher", &teacherMember},
 	} {
-		require(t, db.QueryRow(ctx, `INSERT INTO accounts(login,name,password_hash,must_change) VALUES($1,'测试成员',$2,false) RETURNING id`, rand.Text(), string(hash)).Scan(actor.account))
+		require(t, db.QueryRow(ctx, `INSERT INTO accounts(login,name,password_hash,must_change,activation_state,email,email_verified_at)
+            VALUES($1,'测试成员',$2,false,'active',$1 || '@example.invalid',now()) RETURNING id`, rand.Text(), string(hash)).Scan(actor.account))
 		var member int64
 		require(t, db.QueryRow(ctx, `INSERT INTO course_members(course_id,account_id,role) VALUES($1,$2,$3) RETURNING id`, actor.course, *actor.account, actor.role).Scan(&member))
 		if actor.member != nil {
@@ -211,10 +212,10 @@ func TestStoragePostgres(t *testing.T) {
 		_, err = db.Exec(t.Context(), `UPDATE course_members SET active=true WHERE id=$1`, f.member)
 		require(t, err)
 		request(tokens[f.author], 200)
-		_, err = db.Exec(t.Context(), `UPDATE accounts SET must_change=true WHERE id=$1`, f.author)
+		_, err = db.Exec(t.Context(), `UPDATE accounts SET activation_state='must_change' WHERE id=$1`, f.author)
 		require(t, err)
 		request(tokens[f.author], 403)
-		_, err = db.Exec(t.Context(), `UPDATE accounts SET must_change=false WHERE id=$1`, f.author)
+		_, err = db.Exec(t.Context(), `UPDATE accounts SET activation_state='active' WHERE id=$1`, f.author)
 		require(t, err)
 		require(t, sessions.Logout(t.Context(), tokens[f.author]))
 		request(tokens[f.author], 401)

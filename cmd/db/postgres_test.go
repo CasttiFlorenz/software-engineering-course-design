@@ -136,7 +136,7 @@ func TestPostgres(t *testing.T) {
 		for range 2 {
 			must(t, execute(ctx, db, "migrate"))
 		}
-		check(t, db, `SELECT array_agg(version ORDER BY version)=ARRAY['000001','000002','000003'] FROM schema_migrations`)
+		check(t, db, `SELECT array_agg(version ORDER BY version)=ARRAY['000001','000002','000003','000004'] FROM schema_migrations`)
 		for _, row := range testRoster {
 			t.Setenv("YANGAI_TEST_PASSWORD_"+row.login, rand.Text())
 		}
@@ -157,8 +157,8 @@ func TestPostgres(t *testing.T) {
 		check(t, db, `SELECT (SELECT count(*) FROM accounts)=9 AND (SELECT count(*) FROM course_members)=9
             AND (SELECT count(*) FROM assignments)=2 AND (SELECT count(*) FROM requirement_formats)=2
             AND (SELECT count(*) FROM evaluation_criteria)=2 AND (SELECT count(*) FROM assignment_qa_staff)=3`)
-		check(t, db, `SELECT bool_and(active AND must_change AND name<>'' AND email IS NULL
-            AND email_verified_at IS NULL) FROM accounts`)
+		check(t, db, `SELECT bool_and(active AND must_change AND activation_state='must_change'
+            AND name<>'' AND email IS NULL AND email_verified_at IS NULL) FROM accounts`)
 		t.Run("identity", func(t *testing.T) { testIdentity(t, db) })
 		check(t, db, `SELECT bool_and(m.active AND (m.can_manage_assignments=(a.login='T'))
             AND m.role=CASE a.login WHEN 'T' THEN 'teacher' WHEN 'J' THEN 'ta' WHEN 'H' THEN 'ta' ELSE 'student' END
@@ -171,7 +171,7 @@ func TestPostgres(t *testing.T) {
 		// Re-import must not reset changed credentials, disabled memberships or revoked permissions.
 		hash, err := bcrypt.GenerateFromPassword([]byte(rand.Text()), bcrypt.MinCost)
 		must(t, err)
-		_, err = db.Exec(ctx, `UPDATE accounts SET password_hash=$1, must_change=false,
+		_, err = db.Exec(ctx, `UPDATE accounts SET password_hash=$1, must_change=false, activation_state='active',
             email='a@example.invalid', email_verified_at=now() WHERE login='A'`, string(hash))
 		must(t, err)
 		_, err = db.Exec(ctx, `DELETE FROM assignment_qa_staff WHERE member_id IN (SELECT id FROM course_members WHERE role='ta');
@@ -179,7 +179,7 @@ func TestPostgres(t *testing.T) {
 		must(t, err)
 		must(t, execute(ctx, db, "seed-test"))
 		var same bool
-		must(t, db.QueryRow(ctx, `SELECT password_hash=$1 AND NOT must_change
+		must(t, db.QueryRow(ctx, `SELECT password_hash=$1 AND NOT must_change AND activation_state='active'
             AND email='a@example.invalid' AND email_verified_at IS NOT NULL FROM accounts WHERE login='A'`, string(hash)).Scan(&same))
 		if !same {
 			t.Fatal("password reset on re-import")
@@ -242,8 +242,8 @@ func testRollback(t *testing.T, db *pgx.Conn) {
 	t.Helper()
 	files, err := filepath.Glob("../../migrations/*.down.sql")
 	must(t, err)
-	if len(files) != 3 {
-		t.Fatalf("expected three rollback scripts, found %d", len(files))
+	if len(files) != 4 {
+		t.Fatalf("expected four rollback scripts, found %d", len(files))
 	}
 	for i := len(files) - 1; i >= 0; i-- {
 		sql, err := os.ReadFile(files[i])
@@ -262,5 +262,5 @@ func testRollback(t *testing.T, db *pgx.Conn) {
 	check(t, db, "SELECT NOT EXISTS (SELECT FROM pg_tables WHERE schemaname='public' AND tablename<>'schema_migrations')")
 	check(t, db, "SELECT NOT EXISTS (SELECT FROM schema_migrations)")
 	must(t, execute(t.Context(), db, "migrate"))
-	check(t, db, "SELECT count(*)=3 AND to_regclass('submission_receipts') IS NOT NULL FROM schema_migrations")
+	check(t, db, "SELECT count(*)=4 AND to_regclass('submission_receipts') IS NOT NULL FROM schema_migrations")
 }

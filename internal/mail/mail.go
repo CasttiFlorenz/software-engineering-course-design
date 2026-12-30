@@ -44,7 +44,7 @@ func (r *Resend) SendVerification(ctx context.Context, key, to, code string, exp
 		"from":    r.From,
 		"to":      []string{to},
 		"subject": "研改 - 邮箱验证码",
-		"text": fmt.Sprintf("你的验证码是 %s，%s 前有效。验证码仅供本人绑定或更换邮箱使用，请勿转发。",
+		"text": fmt.Sprintf("你的验证码是 %s，%s 前有效。验证码仅供本人完成激活、改密或找回密码使用，请勿转发。",
 			code, expiresAt.UTC().Format("2006-01-02 15:04 UTC")),
 	})
 	if err != nil {

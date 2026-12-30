@@ -49,9 +49,11 @@ func NewHandler(ready func(context.Context) error, sessions SessionService, opti
 	}
 	if h.accounts != nil {
 		router.HandleFunc("GET /api/me", h.ordinaryOnly(h.profile))
-		router.HandleFunc("POST /api/me/email-verifications", h.ordinaryOnly(h.requestEmailVerification))
-		router.HandleFunc("POST /api/me/email-verifications/{verificationId}/confirm",
-			h.ordinaryOnly(h.confirmEmailVerification))
+		// 待绑会话必须能申请与确认激活码，阶段限制由服务层按 purpose 复核。
+		router.HandleFunc("POST /api/me/email-verifications", h.requestEmailVerification)
+		router.HandleFunc("POST /api/me/email-verifications/{verificationId}/confirm", h.confirmEmailVerification)
+		router.HandleFunc("POST /api/password-recovery", h.requestPasswordRecovery)
+		router.HandleFunc("POST /api/password-recovery/confirm", h.confirmPasswordRecovery)
 	}
 	return router
 }
