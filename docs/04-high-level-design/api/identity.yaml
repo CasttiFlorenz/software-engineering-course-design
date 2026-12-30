@@ -1,15 +1,15 @@
 openapi: 3.0.3
 info:
   title: 研改账号与课程成员
-  version: 0.2.0
-  description: '关联 #142。时间为 UTC。写操作校验来源。受限会话只允许 getSession、changePassword、logout。凭据与验证码禁止写入日志、重放记录或导出。'
+  version: 0.3.0
+  description: '关联 #142、#168。时间为 UTC，所有写操作校验来源。受限会话只允许查询会话、退出和本阶段激活操作。凭据与验证码禁止写入日志、重放记录或导出。'
 servers:
 - url: /
 security:
 - cookieAuth: []
 tags:
 - name: 账号与课程成员
-  description: UC-24 至 UC-28
+  description: UC-24 至 UC-29
 paths:
   /api/session:
     post:
@@ -17,7 +17,7 @@ paths:
       - 账号与课程成员
       summary: 登录
       operationId: login
-      description: UC-25。核验启用账号，轮换凭证。临时密码仅返回受限会话。
+      description: UC-25。核验启用账号并轮换会话，按激活阶段继续改密、验邮或进入课程。
       security: []
       requestBody:
         required: true
@@ -49,8 +49,9 @@ paths:
                   value:
                     mustChangePassword: true
                     expiresAt: '2026-12-27T00:00:00Z'
+                    activationState: must_change
                 ordinary:
-                  summary: 已改密的虚构学生
+                  summary: 已完成激活的学生
                   value:
                     mustChangePassword: false
                     expiresAt: '2026-12-27T00:00:00Z'
@@ -61,6 +62,13 @@ paths:
                     - courseId: 12
                       courseName: 测试班
                       role: student
+                    activationState: active
+                pendingEmail:
+                  summary: 等待验证邮箱，只可操作激活、查询会话和退出
+                  value:
+                    mustChangePassword: false
+                    activationState: pending_email
+                    expiresAt: '2026-12-27T00:00:00Z'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -72,7 +80,7 @@ paths:
       - 账号与课程成员
       summary: 查询当前会话
       operationId: getSession
-      description: UC-25。刷新时重新核验。受限时仅返回改密标记与到期时间。
+      description: UC-25。复核账号阶段，受限时只返回激活阶段、改密标记和到期时间。
       responses:
         '200':
           description: 操作成功。
@@ -93,8 +101,9 @@ paths:
                   value:
                     mustChangePassword: true
                     expiresAt: '2026-12-27T00:00:00Z'
+                    activationState: must_change
                 ordinary:
-                  summary: 已改密的虚构学生
+                  summary: 已完成激活的学生
                   value:
                     mustChangePassword: false
                     expiresAt: '2026-12-27T00:00:00Z'
@@ -105,6 +114,13 @@ paths:
                     - courseId: 12
                       courseName: 测试班
                       role: student
+                    activationState: active
+                pendingEmail:
+                  summary: 等待验证邮箱，只可操作激活、查询会话和退出
+                  value:
+                    mustChangePassword: false
+                    activationState: pending_email
+                    expiresAt: '2026-12-27T00:00:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -162,7 +178,7 @@ paths:
       - 账号与课程成员
       summary: 修改本人密码
       operationId: changePassword
-      description: UC-27。复核当前密码，首登也可操作。成功后撤销全部旧会话，签发普通会话。
+      description: UC-27。核验当前密码，普通改密另验原邮箱码。撤销全部旧会话和验证码。首次改密或使用教师重发的临时密码改密后转待绑受限会话，普通改密后签发新普通会话。
       requestBody:
         required: true
         content:
@@ -186,22 +202,28 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Session'
+                oneOf:
+                - $ref: '#/components/schemas/PendingEmailSession'
+                - $ref: '#/components/schemas/Session'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Throttled'
   /api/me/email-verifications:
     post:
       tags:
       - 账号与课程成员
       summary: 发送验证码
       operationId: requestEmailVerification
-      description: UC-28。验证当前密码并限频。新请求取代旧请求，发送失败保留原邮箱。
+      description: UC-27、UC-28。验证当前密码后按账号限频。待绑仅可 activate。普通会话可申请 change_password（只发往原邮箱）或 change_email（新旧地址各一封）。限频不替换有效请求。投递失败不改变原绑定，回执迟到且请求已失效时返回 409。
       requestBody:
         required: true
         content:
@@ -228,6 +250,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Rejected'
         '429':
           $ref: '#/components/responses/Throttled'
         '503':
@@ -240,7 +266,7 @@ paths:
       - 账号与课程成员
       summary: 确认绑定或换绑
       operationId: confirmEmailVerification
-      description: UC-28。仅接受本人最新已受理、目标一致且未到期的请求。错码计次，消费与更新原子提交。
+      description: UC-28。待绑仅验 activate，普通换绑同时核对同组 change_new 与 change_old。锁后取时，校验账号、地址、用途、最新请求、受理状态、有效期与剩余次数。消费、更新邮箱、使其他验证码及旧会话失效并签发新普通会话在同一事务内完成。
       requestBody:
         required: true
         content:
@@ -257,6 +283,10 @@ paths:
                 type: string
                 enum:
                 - no-store
+            Set-Cookie:
+              description: 轮换 SESSION，退出时清除。
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -424,7 +454,7 @@ paths:
       - 账号与课程成员
       summary: 重置临时密码
       operationId: resetTemporaryPassword
-      description: UC-26。仅本课教师。锁内复核有效学生和未绑邮箱，撤销旧会话及待确认的邮箱验证请求并要求再次改密。新密码仅返回一次。
+      description: UC-26。仅本课教师为核实身份的本课有效、未完成激活且无已验证邮箱的学生重发。锁内复核后撤销会话及验证码，仅展示一次临时密码。
       responses:
         '200':
           description: 操作成功。
@@ -449,6 +479,89 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/password-recovery:
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 申请找回密码
+      operationId: requestPasswordRecovery
+      security: []
+      description: UC-29。仅向启用且已激活账号的已验证邮箱投递 recover 码。按来源和登录名限频，对格式合法的请求统一返回 202，无论账号是否存在、能否恢复、是否超限或投递成功。响应不包含账号或邮箱。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - login
+              properties:
+                login:
+                  type: string
+                  minLength: 1
+                  description: 学号或工号，按文本比较，保留前导零。
+      responses:
+        '202':
+          description: 如账号符合条件，请查收验证邮件。
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/password-recovery/confirm:
+    post:
+      tags:
+      - 账号与课程成员
+      summary: 确认找回密码
+      operationId: confirmPasswordRecovery
+      security: []
+      description: UC-29。仅允许已激活且启用的账号。按登录名查找最新 recover 请求并核验原邮箱码，错误统一返回 422。成功后更新密码、消费验证码并撤销全部会话和其他验证码，须重新登录。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - login
+              - code
+              - newPassword
+              properties:
+                login:
+                  type: string
+                  minLength: 1
+                  description: 学号或工号，按文本比较，保留前导零。
+                code:
+                  type: string
+                  pattern: ^[0-9]{6}$
+                  writeOnly: true
+                newPassword:
+                  type: string
+                  minLength: 1
+                  format: password
+                  writeOnly: true
+      responses:
+        '204':
+          description: 恢复成功，重新登录。
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Rejected'
 components:
   securitySchemes:
     cookieAuth:
@@ -535,7 +648,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: 身份冲突、已绑定邮箱或验证请求不再可用。
+      description: 身份或激活阶段冲突、验证请求已失效或邮件受理结果已过期。
       headers:
         Cache-Control:
           description: 包含身份或凭据的响应禁止缓存。
@@ -604,22 +717,50 @@ components:
           format: password
           writeOnly: true
     PasswordChange:
-      type: object
-      additionalProperties: false
-      required:
-      - currentPassword
-      - newPassword
-      properties:
-        currentPassword:
-          type: string
-          minLength: 1
-          format: password
-          writeOnly: true
-        newPassword:
-          type: string
-          minLength: 1
-          format: password
-          writeOnly: true
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - currentPassword
+        - newPassword
+        properties:
+          currentPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
+          newPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
+      - type: object
+        additionalProperties: false
+        required:
+        - currentPassword
+        - newPassword
+        - verificationId
+        - code
+        properties:
+          currentPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
+          newPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
+          verificationId:
+            type: integer
+            format: int64
+            minimum: 1
+          code:
+            type: string
+            pattern: ^[0-9]{6}$
+            writeOnly: true
+      description: 第一种仅供 must_change，第二种仅供 active，校验 change_password 码。pending_email 禁止改密。
     CourseRole:
       type: object
       additionalProperties: false
@@ -647,14 +788,21 @@ components:
       required:
       - mustChangePassword
       - expiresAt
+      - activationState
       properties:
         mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
           type: boolean
           enum:
           - true
         expiresAt:
           type: string
           format: date-time
+        activationState:
+          type: string
+          enum:
+          - must_change
     Session:
       type: object
       additionalProperties: false
@@ -665,8 +813,11 @@ components:
       - name
       - login
       - courses
+      - activationState
       properties:
         mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
           type: boolean
           enum:
           - false
@@ -688,10 +839,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CourseRole'
+        activationState:
+          type: string
+          enum:
+          - active
     CurrentSession:
       oneOf:
       - $ref: '#/components/schemas/RestrictedSession'
       - $ref: '#/components/schemas/Session'
+      - $ref: '#/components/schemas/PendingEmailSession'
     Profile:
       type: object
       additionalProperties: false
@@ -721,24 +877,45 @@ components:
           type: string
           minLength: 1
           format: email
-          nullable: true
-          description: 已验证地址，未绑定时为空。
+          description: 已激活账号的已验证邮箱。
     EmailRequest:
-      type: object
-      additionalProperties: false
-      required:
-      - currentPassword
-      - targetEmail
-      properties:
-        currentPassword:
-          type: string
-          minLength: 1
-          format: password
-          writeOnly: true
-        targetEmail:
-          type: string
-          minLength: 1
-          format: email
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - purpose
+        - currentPassword
+        - targetEmail
+        properties:
+          purpose:
+            type: string
+            enum:
+            - activate
+            - change_email
+          currentPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
+          targetEmail:
+            type: string
+            minLength: 1
+            format: email
+      - type: object
+        additionalProperties: false
+        required:
+        - purpose
+        - currentPassword
+        properties:
+          purpose:
+            type: string
+            enum:
+            - change_password
+          currentPassword:
+            type: string
+            minLength: 1
+            format: password
+            writeOnly: true
     EmailPending:
       type: object
       additionalProperties: false
@@ -753,22 +930,43 @@ components:
         expiresAt:
           type: string
           format: date-time
+      description: 换绑时返回新邮箱验证记录编号，旧邮箱记录由服务端按同组定位。
     EmailConfirm:
-      type: object
-      additionalProperties: false
-      required:
-      - targetEmail
-      - code
-      properties:
-        targetEmail:
-          type: string
-          minLength: 1
-          format: email
-        code:
-          type: string
-          minLength: 1
-          writeOnly: true
-          description: 保留前导零。
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - targetEmail
+        - code
+        properties:
+          targetEmail:
+            type: string
+            minLength: 1
+            format: email
+          code:
+            type: string
+            pattern: ^[0-9]{6}$
+            writeOnly: true
+      - type: object
+        additionalProperties: false
+        required:
+        - targetEmail
+        - code
+        - oldCode
+        properties:
+          targetEmail:
+            type: string
+            minLength: 1
+            format: email
+          code:
+            type: string
+            pattern: ^[0-9]{6}$
+            writeOnly: true
+          oldCode:
+            type: string
+            pattern: ^[0-9]{6}$
+            writeOnly: true
+      description: 激活使用目标邮箱码。换绑须同时提供目标邮箱码和原邮箱码。服务端据验证记录确定分支。
     StudentInput:
       type: object
       additionalProperties: false
@@ -929,3 +1127,24 @@ components:
           type: object
           additionalProperties: true
           description: 只返回脱敏的字段或行号信息。
+    PendingEmailSession:
+      type: object
+      additionalProperties: false
+      required:
+      - mustChangePassword
+      - expiresAt
+      - activationState
+      properties:
+        mustChangePassword:
+          deprecated: true
+          description: 仅兼容旧客户端。以 activationState 为准，仅 must_change 时为 true。false 不代表已激活。0.3.x 保留，全部客户端迁移并通过契约测试后在下一主版本移除。
+          type: boolean
+          enum:
+          - false
+        expiresAt:
+          type: string
+          format: date-time
+        activationState:
+          type: string
+          enum:
+          - pending_email

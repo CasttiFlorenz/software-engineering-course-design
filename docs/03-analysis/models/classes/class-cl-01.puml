@@ -8,7 +8,7 @@ skinparam ranksep 82
 hide circle
 
 title CL-01 | 课程、作业与评价规则
-caption UC-01 至 UC-03、UC-24 至 UC-28 · 与 CL-03 共用作业、课程成员、评价维度
+caption UC-01 至 UC-03、UC-24 至 UC-29 - 与 CL-03 共用作业、课程成员、评价维度
 
 !startsub course
 package "课程与作业" #EAF2FF {
@@ -57,16 +57,17 @@ package "课程与作业" #EAF2FF {
     学号或工号
     姓名
     启用状态
-    首次改密标记
+    激活阶段
     已验证邮箱 [0..1]
     --
     校验凭据()
     重置临时密码()
     修改密码()
     确认邮箱()
+    找回密码()
   }
   class "会话" as Session {
-    受限标记
+    权限阶段
     到期时间
     撤销时间 [0..1]
     --
@@ -74,6 +75,7 @@ package "课程与作业" #EAF2FF {
     撤销()
   }
   class "邮箱验证请求" as EmailChallenge {
+    用途与请求组
     目标地址
     受理状态
     到期时间
