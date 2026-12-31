@@ -15,7 +15,7 @@ type workReadPolicy struct{ access WorkFileAccess }
 
 func (p workReadPolicy) AuthorizeRead(ctx context.Context, versionID int64) (storage.AuthorizedFile, error) {
 	view, ok := SessionFrom(ctx)
-	if !ok || view.MustChange || view.AccountID <= 0 {
+	if !ok || view.Restricted() || view.AccountID <= 0 {
 		return storage.AuthorizedFile{}, storage.ErrUnauthenticated
 	}
 	return p.access.AuthorizeRead(ctx, view.AccountID, versionID)

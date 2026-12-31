@@ -157,7 +157,7 @@ func (p *Postgres) AuthorizeRead(ctx context.Context, accountID, versionID int64
 		JOIN assignments a ON a.id=s.assignment_id AND a.course_id=s.course_id
 		JOIN course_members m ON m.id=s.author_member_id AND m.course_id=a.course_id
 		JOIN accounts u ON u.id=m.account_id
-		WHERE v.id=$1 AND u.id=$2 AND u.active AND NOT u.must_change
+		WHERE v.id=$1 AND u.id=$2 AND u.active AND u.activation_state='active'
 		AND m.active AND m.role='student'`, versionID, accountID).Scan(&file.Key, &file.MediaType)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AuthorizedFile{}, ErrForbidden

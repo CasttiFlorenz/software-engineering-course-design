@@ -60,7 +60,7 @@ func testIdentity(t *testing.T, db *pgx.Conn) {
 	reject(t, db, "23514", consume+match)
 	check(t, db, "SELECT NOT EXISTS (SELECT FROM email_verifications WHERE consumed_at IS NOT NULL)")
 	for _, expected := range []int64{1, 0} {
-		result, err := db.Exec(ctx, consume+", email_verified_at=c.consumed_at"+match)
+		result, err := db.Exec(ctx, consume+", email_verified_at=c.consumed_at, activation_state='active'"+match)
 		must(t, err)
 		if result.RowsAffected() != expected {
 			t.Fatal("unexpected number of verified addresses")

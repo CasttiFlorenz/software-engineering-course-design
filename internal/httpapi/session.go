@@ -21,7 +21,7 @@ const (
 type SessionService interface {
 	Login(ctx context.Context, login, password, previousToken string) (string, identity.SessionView, error)
 	Resolve(ctx context.Context, token string) (identity.SessionView, error)
-	ChangePassword(ctx context.Context, token, current, next string) (string, identity.SessionView, error)
+	ChangePassword(ctx context.Context, token, current, next string, verification *identity.PasswordVerification) (string, identity.SessionView, error)
 	Logout(ctx context.Context, token string) error
 }
 
@@ -39,9 +39,11 @@ type courseJSON struct {
 	Role       string `json:"role"`
 }
 
-// sessionJSON 用指针区分受限会话：受限时只输出改密标记与到期时间。
+// sessionJSON 用指针区分受限会话：受限时只输出激活阶段、改密标记与到期时间。
+// mustChangePassword 仅为兼容旧客户端保留，客户端以 activationState 判定阶段。
 type sessionJSON struct {
 	MustChangePassword bool          `json:"mustChangePassword"`
+	ActivationState    string        `json:"activationState"`
 	ExpiresAt          string        `json:"expiresAt"`
 	AccountID          *int64        `json:"accountId,omitempty"`
 	Name               string        `json:"name,omitempty"`
@@ -51,10 +53,11 @@ type sessionJSON struct {
 
 func viewJSON(view identity.SessionView) sessionJSON {
 	out := sessionJSON{
-		MustChangePassword: view.MustChange,
+		MustChangePassword: view.Activation == identity.ActivationMustChange,
+		ActivationState:    string(view.Activation),
 		ExpiresAt:          view.ExpiresAt.UTC().Format(time.RFC3339),
 	}
-	if view.MustChange {
+	if view.Restricted() {
 		return out
 	}
 	courses := make([]courseJSON, 0, len(view.Courses))
@@ -127,6 +130,8 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		CurrentPassword string `json:"currentPassword"`
 		NewPassword     string `json:"newPassword"`
+		VerificationID  int64  `json:"verificationId"`
+		Code            string `json:"code"`
 	}
 	if !decodeJSON(w, r, &body) {
 		return
@@ -135,22 +140,22 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "INVALID_INPUT", "请填写当前密码与新密码")
 		return
 	}
-	token, view, err := h.sessions.ChangePassword(r.Context(), cookieToken(r), body.CurrentPassword, body.NewPassword)
-	switch {
-	case errors.Is(err, identity.ErrSessionInvalid):
-		writeError(w, http.StatusUnauthorized, "SESSION_INVALID", "会话已失效，请重新登录")
-	case errors.Is(err, identity.ErrPasswordMismatch):
-		writeError(w, http.StatusForbidden, "PASSWORD_MISMATCH", "当前密码不正确")
-	case errors.Is(err, identity.ErrPasswordReused):
-		writeError(w, http.StatusUnprocessableEntity, "PASSWORD_REUSED", "新密码不能与当前密码相同")
-	case errors.Is(err, identity.ErrPasswordPolicy):
-		writeError(w, http.StatusUnprocessableEntity, "PASSWORD_POLICY", "密码长度需为 8 至 72 个字符且不能全为空白")
-	case err != nil:
-		writeInternal(w)
-	default:
-		setSessionCookie(w, token, view.ExpiresAt)
-		writeJSON(w, http.StatusOK, viewJSON(view))
+	if (body.VerificationID > 0) != (body.Code != "") {
+		writeError(w, http.StatusBadRequest, "INVALID_INPUT", "验证码与验证请求编号必须同时提交")
+		return
 	}
+	var verification *identity.PasswordVerification
+	if body.VerificationID > 0 {
+		verification = &identity.PasswordVerification{ID: body.VerificationID, Code: body.Code}
+	}
+	token, view, err := h.sessions.ChangePassword(r.Context(), cookieToken(r),
+		body.CurrentPassword, body.NewPassword, verification)
+	if err != nil {
+		h.accountError(w, err)
+		return
+	}
+	setSessionCookie(w, token, view.ExpiresAt)
+	writeJSON(w, http.StatusOK, viewJSON(view))
 }
 
 // session 解析 Cookie；失败时已写入 401。
@@ -174,8 +179,8 @@ func (h *handler) ordinaryOnly(next http.HandlerFunc) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if view.MustChange {
-			writeError(w, http.StatusForbidden, "SESSION_RESTRICTED", "首次改密完成前不能访问该功能")
+		if view.Restricted() {
+			writeError(w, http.StatusForbidden, "SESSION_RESTRICTED", "完成激活前不能访问该功能")
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), sessionContextKey{}, view)))

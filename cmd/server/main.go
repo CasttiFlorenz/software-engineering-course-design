@@ -8,11 +8,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/httpapi"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/identity"
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/mail"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -73,9 +76,22 @@ func run() error {
 	}()
 	defer func() { cancelMaintenance(); <-maintenanceDone }()
 
+	accounts := identity.New(pool)
+	// 邮件配置由运行环境注入；缺少密钥时不注册发送能力，接口返回 503 且不改动绑定。
+	if apiKey := os.Getenv("RESEND_API_KEY"); apiKey != "" {
+		accounts.UseMailer(mail.NewResend(apiKey, os.Getenv("RESEND_FROM"), os.Getenv("RESEND_BASE_URL")),
+			identity.MailPolicy{
+				TTL:         durationEnv("EMAIL_CODE_TTL", identity.DefaultVerificationTTL),
+				Interval:    durationEnv("EMAIL_SEND_INTERVAL", identity.DefaultSendInterval),
+				MaxAttempts: intEnv("EMAIL_CODE_MAX_ATTEMPTS", identity.DefaultMaxAttempts),
+			})
+	} else {
+		log.Print("未配置 RESEND_API_KEY，邮箱验证接口将返回 503")
+	}
+
 	server := &http.Server{
 		Addr:              address,
-		Handler:           httpapi.NewHandler(checkReady, identity.New(pool), httpapi.WithWorkFiles(files, fileDB)),
+		Handler:           httpapi.NewHandler(checkReady, accounts, httpapi.WithWorkFiles(files, fileDB), httpapi.WithAccounts(accounts)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -103,4 +119,32 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+// durationEnv 读取正的时间间隔，缺省或非法时回退默认值。
+func durationEnv(name string, fallback time.Duration) time.Duration {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return fallback
+	}
+	parsed, err := time.ParseDuration(value)
+	if err != nil || parsed <= 0 {
+		log.Printf("%s 配置无效，使用默认值 %s", name, fallback)
+		return fallback
+	}
+	return parsed
+}
+
+// intEnv 读取正整数配置，缺省或非法时回退默认值。
+func intEnv(name string, fallback int) int {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return fallback
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed <= 0 {
+		log.Printf("%s 配置无效，使用默认值 %d", name, fallback)
+		return fallback
+	}
+	return parsed
 }

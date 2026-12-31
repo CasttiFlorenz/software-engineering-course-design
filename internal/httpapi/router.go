@@ -7,16 +7,19 @@ import (
 	"time"
 )
 
-// handler 持有账号会话服务；为 nil 时只提供健康检查，便于仅验证基础设施。
+// handler 持有账号与会话服务；未通过 Option 注入的能力不注册路由。
 type handler struct {
 	sessions SessionService
 	files    http.Handler
+	accounts AccountService
 }
 
 func NewHandler(ready func(context.Context) error, sessions SessionService, options ...Option) http.Handler {
 	h := &handler{sessions: sessions}
 	for _, option := range options {
-		option(h)
+		if option != nil {
+			option(h)
+		}
 	}
 	router := http.NewServeMux()
 	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -43,6 +46,14 @@ func NewHandler(ready func(context.Context) error, sessions SessionService, opti
 		if h.files != nil {
 			router.HandleFunc("GET /api/work-versions/{versionId}/file", h.ordinaryOnly(h.workFile))
 		}
+	}
+	if h.accounts != nil {
+		router.HandleFunc("GET /api/me", h.ordinaryOnly(h.profile))
+		// 待绑会话必须能申请与确认激活码，阶段限制由服务层按 purpose 复核。
+		router.HandleFunc("POST /api/me/email-verifications", h.requestEmailVerification)
+		router.HandleFunc("POST /api/me/email-verifications/{verificationId}/confirm", h.confirmEmailVerification)
+		router.HandleFunc("POST /api/password-recovery", h.requestPasswordRecovery)
+		router.HandleFunc("POST /api/password-recovery/confirm", h.confirmPasswordRecovery)
 	}
 	return router
 }

@@ -21,6 +21,7 @@ type fakeSessions struct {
 	changeToken   string
 	changeView    identity.SessionView
 	changeErr     error
+	verification  *identity.PasswordVerification
 	logoutErr     error
 	previousToken string
 	loggedOut     int
@@ -35,7 +36,8 @@ func (f *fakeSessions) Resolve(context.Context, string) (identity.SessionView, e
 	return f.resolveView, f.resolveErr
 }
 
-func (f *fakeSessions) ChangePassword(context.Context, string, string, string) (string, identity.SessionView, error) {
+func (f *fakeSessions) ChangePassword(_ context.Context, _, _, _ string, verification *identity.PasswordVerification) (string, identity.SessionView, error) {
+	f.verification = verification
 	return f.changeToken, f.changeView, f.changeErr
 }
 
@@ -52,7 +54,8 @@ func ordinaryView() identity.SessionView {
 	expires := time.Now().UTC().Add(8 * time.Hour)
 	return identity.SessionView{
 		AccountID: 101, Login: "000101", Name: "测试学生", ExpiresAt: expires,
-		Courses: []identity.CourseRole{{CourseID: 12, CourseName: "测试班", Role: "student"}},
+		Activation: identity.ActivationActive,
+		Courses:    []identity.CourseRole{{CourseID: 12, CourseName: "测试班", Role: "student"}},
 	}
 }
 
@@ -80,7 +83,8 @@ func TestLoginShapesAndCookie(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatal(err)
 		}
-		if body["mustChangePassword"] != false || body["accountId"] != float64(101) || body["login"] != "000101" {
+		if body["mustChangePassword"] != false || body["activationState"] != "active" ||
+			body["accountId"] != float64(101) || body["login"] != "000101" {
 			t.Fatalf("unexpected body: %v", body)
 		}
 		cookies := rec.Result().Cookies()
@@ -99,7 +103,7 @@ func TestLoginShapesAndCookie(t *testing.T) {
 
 	t.Run("restricted hides identity", func(t *testing.T) {
 		fake := &fakeSessions{loginToken: "token-2", loginView: identity.SessionView{
-			AccountID: 101, Login: "000101", Name: "测试学生", MustChange: true,
+			AccountID: 101, Login: "000101", Name: "测试学生", Activation: identity.ActivationMustChange,
 			ExpiresAt: time.Now().UTC().Add(8 * time.Hour),
 		}}
 		rec := httptest.NewRecorder()
@@ -108,8 +112,25 @@ func TestLoginShapesAndCookie(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatal(err)
 		}
-		if rec.Code != http.StatusOK || len(body) != 2 || body["mustChangePassword"] != true {
+		if rec.Code != http.StatusOK || len(body) != 3 || body["mustChangePassword"] != true ||
+			body["activationState"] != "must_change" {
 			t.Fatalf("restricted body leaked fields: %v", body)
+		}
+	})
+
+	t.Run("pending email hides identity", func(t *testing.T) {
+		fake := &fakeSessions{loginToken: "token-3", loginView: identity.SessionView{
+			Activation: identity.ActivationPendingEmail, ExpiresAt: time.Now().UTC().Add(8 * time.Hour),
+		}}
+		rec := httptest.NewRecorder()
+		newTestHandler(fake).ServeHTTP(rec, postJSON("/api/session", `{"login":"000101","password":"next"}`))
+		var body map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != http.StatusOK || len(body) != 3 || body["mustChangePassword"] != false ||
+			body["activationState"] != "pending_email" {
+			t.Fatalf("pending body leaked fields: %v", body)
 		}
 	})
 
@@ -199,9 +220,14 @@ func TestChangePassword(t *testing.T) {
 		code   string
 	}{
 		{"session expired", identity.ErrSessionInvalid, http.StatusUnauthorized, "SESSION_INVALID"},
+		{"pending cannot change", identity.ErrSessionRestricted, http.StatusForbidden, "SESSION_RESTRICTED"},
 		{"wrong current", identity.ErrPasswordMismatch, http.StatusForbidden, "PASSWORD_MISMATCH"},
 		{"policy", identity.ErrPasswordPolicy, http.StatusUnprocessableEntity, "PASSWORD_POLICY"},
 		{"reused", identity.ErrPasswordReused, http.StatusUnprocessableEntity, "PASSWORD_REUSED"},
+		{"wrong code", identity.ErrCodeMismatch, http.StatusUnprocessableEntity, "CODE_MISMATCH"},
+		{"stale verification", identity.ErrVerificationUnavailable, http.StatusConflict, "VERIFICATION_UNAVAILABLE"},
+		{"missing verification", identity.ErrVerificationNotFound, http.StatusNotFound, "VERIFICATION_NOT_FOUND"},
+		{"too frequent", identity.ErrTooFrequent, http.StatusTooManyRequests, "TOO_FREQUENT"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -228,12 +254,37 @@ func TestChangePassword(t *testing.T) {
 		if len(cookies) != 1 || cookies[0].Value != "new-token" {
 			t.Fatalf("unexpected cookies: %+v", cookies)
 		}
+		if fake.verification != nil {
+			t.Fatal("首次改密不应提交验证码")
+		}
+	})
+
+	t.Run("daily change forwards the verification", func(t *testing.T) {
+		fake := &fakeSessions{changeToken: "new-token", changeView: ordinaryView()}
+		rec := httptest.NewRecorder()
+		newTestHandler(fake).ServeHTTP(rec, put(
+			`{"currentPassword":"temp","newPassword":"next-password","verificationId":9,"code":"012345"}`))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		if fake.verification == nil || fake.verification.ID != 9 || fake.verification.Code != "012345" {
+			t.Fatalf("verification not forwarded: %+v", fake.verification)
+		}
+	})
+
+	t.Run("incomplete verification is rejected", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		newTestHandler(&fakeSessions{}).ServeHTTP(rec, put(
+			`{"currentPassword":"temp","newPassword":"next-password","verificationId":9}`))
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+		}
 	})
 }
 
 func TestRestrictedSessionCannotReachBusinessHandlers(t *testing.T) {
 	fake := &fakeSessions{resolveView: identity.SessionView{
-		AccountID: 101, Login: "000101", Name: "测试学生", MustChange: true,
+		AccountID: 101, Login: "000101", Name: "测试学生", Activation: identity.ActivationMustChange,
 		ExpiresAt: time.Now().UTC().Add(8 * time.Hour),
 	}}
 	h := &handler{sessions: fake}
@@ -248,7 +299,7 @@ func TestRestrictedSessionCannotReachBusinessHandlers(t *testing.T) {
 		t.Fatalf("restricted session reached handler: %d %s", rec.Code, rec.Body.String())
 	}
 
-	fake.resolveView.MustChange = false
+	fake.resolveView.Activation = identity.ActivationActive
 	fake.resolveView.Courses = []identity.CourseRole{{CourseID: 12, CourseName: "测试班", Role: "student"}}
 	rec = httptest.NewRecorder()
 	guard(rec, req)
