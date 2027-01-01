@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import GrantSettings from './features/access/GrantSettings.vue'
+import Coursework from './features/assignment/Coursework.vue'
 import {
   ApiError,
   accountApi,
@@ -673,13 +674,12 @@ onMounted(async () => {
         <button type="button" class="secondary" :disabled="submitting" @click="loadProfile">重新加载</button>
       </p>
 
-      <h3>我的课程</h3>
-      <ul v-if="profile?.courses.length">
-        <li v-for="course in profile.courses" :key="course.courseId">
-          {{ course.courseName }}（{{ course.role }}）
-        </li>
-      </ul>
-      <p v-else>暂未加入课程。</p>
+      <Coursework
+        v-if="profile"
+        :key="profile.accountId"
+        :courses="profile.courses"
+        @session-expired="resetToLogin('会话已过期，请重新登录')"
+      />
 
       <GrantSettings
         v-if="teachingCourses.length"

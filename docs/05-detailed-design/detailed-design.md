@@ -1,6 +1,6 @@
 # 研改 - 详细设计规约与迭代计划
 
-**版本** v1.4 | **状态** 待文档评审，待课程签字 | [变更记录](../CHANGELOG.md#assignment-answer-grants)
+**版本** v1.5 | **状态** 待文档评审，待课程签字 | [变更记录](../CHANGELOG.md#assignment-draft-version)
 
 本规约分为构件设计、部署设计、迭代计划与验收标准三章。
 
@@ -166,13 +166,15 @@
 | 处理活动 | 教师保存草稿，发布时检查必填项、时间、格式和维度，再写入版本并切换当前引用。更正时锁定作业，比较客户端基准，保留旧版和历史回执。 |
 | 边界验证 | 两个页面基于同一版本更正，后提交者先刷新，不允许静默覆盖。 |
 
-后端 `internal/assignment` | 前端 `web/src/features/assignments`
+后端 `internal/assignment` | 前端 `web/src/features/assignment`
 
 **接口**　`listCourseAssignments`、`createAssignmentDraft`、`getAssignment`、`saveAssignmentDraft`、`publishAssignment`、`listAssignmentRevisions`、`reviseAssignment`
 
 **页面与命令。** 列表按课程查询，学生只见已发布作业。编辑页把创建、保存、发布拆成独立操作。接口接收 title、description、format、deadline、timezone、criteria。草稿保存按契约提交完整字段结构，发布时再检查内容。更正提交 baseVersion、summary 和变动字段，版本过期返回 409，页面保留输入并显示最新版本供人工合并。
 
-**数据约束。** 作业行保存草稿或当前要求引用。一个版本对应独立的允许格式和评价维度列表。版本号在同一作业内唯一。首次发布时在同一事务建立问答区并登记可答疑的任课教师。学生读取当前要求时显示时区和更新时间，历史页按版本倒序展示。
+**草稿并发控制。** `draft_content` 中的 `draftVersion` 从 1 开始，旧草稿未记录时按 1 读取。保存和发布都在锁定作业并确认管理权限后核对请求头 `X-Draft-Version`。缺失或非法返回 400，版本不符返回 409 和 `DRAFT_CONFLICT`。保存成功后草稿版本加一。冲突时页面保留输入、展示最新内容，教师重新核对后才可再次保存或发布。
+
+**数据约束。** 作业行保存草稿或当前要求引用。一个版本对应独立的允许格式和评价维度列表。版本号在同一作业内唯一。首次发布时在同一事务建立问答区并登记可答疑的任课教师。详情的 `publishedAt` 和 `publishedByMemberId` 取 V1，`updatedAt` 取当前版本的发布时间。更正后页面同时显示首次发布和最近更新时间。教师可按版本倒序查看历史，每版保留各自的发布人和时间。
 
 **发布与更正**　草稿允许缺项，发布时一次检查标题、正文、时区、未来截止时间、格式、字节上限和评价维度。锁定作业行，确认教师权限与草稿状态，写 V1 及其格式和维度，再切换当前要求引用。更正时追加 V2，保存发布者、时间和更正摘要。已被互评轮次引用的维度不得覆盖。发布失败保留草稿，前端逐字段显示原因。
 

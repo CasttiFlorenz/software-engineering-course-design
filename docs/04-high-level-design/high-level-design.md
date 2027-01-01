@@ -1,6 +1,6 @@
 # 研改 - 概要设计规约
 
-**版本** v1.2 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md)
+**版本** v1.3 | **状态** 待文档评审 | [变更记录](../CHANGELOG.md#assignment-draft-version)
 
 [汇总任务 #108](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/108)
 
@@ -386,7 +386,7 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | UC-20 至 UC-23 | 逐条回应、提交修订、验收与版本对照 | 所选修订版本及其与原评语的对应关系 |
 | UC-24 至 UC-29 | 成员维护、激活、登录与退出、改密、换绑、找回及临时密码重发 | 本课资格、会话范围和已验证地址 |
 
-总入口以固定提交 `d609213` 远程引用课程与提交契约，解析时需要联网。账号、互评与修订契约使用同目录文件。联调前需核对两份示例中 V2 对应的要求与维度编号，避免把不同版本的数据拼在一起。
+总入口对作业管理（UC-01 至 UC-03）、账号、互评与修订使用同目录契约。交稿与答疑（UC-04 至 UC-09）仍远程引用固定提交 `d609213`。联调前需核对两份示例中 V2 对应的要求与维度编号，避免把不同版本的数据拼在一起。
 
 以下列出 55 个操作。点击操作名可查看请求参数和响应结构。契约描述预期行为，当前尚未完成业务实现。
 
@@ -405,11 +405,11 @@ ID 用 `int64`，版本号用 `int32`。时间按 UTC 输出，另保留展示�
 | --- | --- | --- |
 | [查看本班已发布作业列表（UC-03）](api/course-submission.yaml#L58) | `GET /api/courses/{courseId}/assignments` | 学生仅能看到本班已发布作业；草稿与跨班作业不出现在列表中。 |
 | [创建作业草稿（UC-01 前置）](api/course-submission.yaml#L90) | `POST /api/courses/{courseId}/assignments` | 教师在指定班级下创建草稿。草稿对班级学生不可见，直到调用发布接口。 |
-| [查看作业当前要求（UC-03）](api/course-submission.yaml#L166) | `GET /api/assignments/{assignmentId}` | 返回当前有效版本及最近一次更正的更新时间与摘要。草稿、跨班作业和不存在的作业统一返回 404，不泄露正文。 |
-| [保存作业草稿（整体替换，UC-01 前置）](api/course-submission.yaml#L223) | `PUT /api/assignments/{assignmentId}` | 仅允许保存未发布草稿，请求体为草稿的完整内容。已发布作业的字段变更必须通过 UC-02 的修订接口。 |
-| [发布作业（UC-01）](api/course-submission.yaml#L270) | `POST /api/assignments/{assignmentId}/publish` | 校验必填项、评分维度说明与截止时间，保存要求 V1、发布人和发布时间后向本班学生开放。任一项不通过时草稿保持原状。 |
-| [查看要求版本历史（UC-02）](api/course-submission.yaml#L341) | `GET /api/assignments/{assignmentId}/revisions` | 按版本倒序返回历次发布与更正的要求内容，供教师追溯 V1 等历史版本。学生无权查看历史版本，只通过作业详情读取当前版本。 |
-| [更正已发布要求（UC-02）](api/course-submission.yaml#L391) | `POST /api/assignments/{assignmentId}/revisions` | 生成新的要求版本并保留原版本。必须以 `baseVersion` 声明所基于的版本；互评已引用的评价维度及其说明不可修改。更正不改变学生提交、封存记录和已有评阅任务的引用。 |
+| [查看作业当前要求（UC-03）](api/course-submission.yaml#L167) | `GET /api/assignments/{assignmentId}` | 返回当前要求、首次发布时间及最新更正时间与摘要。有管理权限的教师打开草稿时取得草稿版本号。无权查看的草稿、跨班作业和不存在的作业统一返回 404。 |
+| [保存作业草稿（整体替换，UC-01 前置）](api/course-submission.yaml#L224) | `PUT /api/assignments/{assignmentId}` | 提交完整草稿，使用 `X-Draft-Version` 核对教师已查看的草稿版本。保存成功后版本递增，冲突时返回 409。已发布作业须通过 UC-02 更正。 |
+| [发布作业（UC-01）](api/course-submission.yaml#L264) | `POST /api/assignments/{assignmentId}/publish` | 核对 `X-Draft-Version`，校验必填项、评分维度说明与截止时间，保存要求 V1、发布人和发布时间后向本班学生开放。冲突时返回 409，保留最新草稿供教师核对。 |
+| [查看要求版本历史（UC-02）](api/course-submission.yaml#L339) | `GET /api/assignments/{assignmentId}/revisions` | 按版本倒序返回历次发布与更正的要求内容，供教师追溯 V1 等历史版本。学生无权查看历史版本，只通过作业详情读取当前版本。 |
+| [更正已发布要求（UC-02）](api/course-submission.yaml#L389) | `POST /api/assignments/{assignmentId}/revisions` | 生成新的要求版本并保留原版本。必须以 `baseVersion` 声明所基于的版本；互评已引用的评价维度及其说明不可修改。更正不改变学生提交、封存记录和已有评阅任务的引用。 |
 
 ### 4.2 作品提交
 

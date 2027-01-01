@@ -2,6 +2,16 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+<a id="assignment-draft-version"></a>
+
+## M1 作业草稿并发保护与发布时间
+
+[#134](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/134) · UC-01 至 UC-03、AT-01。[概要设计 §4.1](04-high-level-design/high-level-design.md#L402) v1.2 → v1.3，[详细设计 §1.6](05-detailed-design/detailed-design.md#component-03) v1.4 → v1.5，[作业接口](04-high-level-design/api/course-submission.yaml) 0.1.0 → 0.2.0，[统一 OpenAPI](04-high-level-design/api/openapi.yaml) 0.4.0 → 0.5.0。作业管理的七个操作改用同目录契约。历史版本仍仅供本班教师查询。
+
+教师保存或发布草稿时须传入读取时的 `X-Draft-Version`，防止旧窗口覆盖或发布未经核对的内容。客户端与服务端需同步更新。版本号保存在现有草稿 JSON 中，旧草稿按版本 1 读取，无需数据库迁移。作业详情从 V1 取首发信息，从当前版本取更新时间。
+
+本地 PostgreSQL 集成测试连续两轮通过。并发保存仅一方成功，旧窗口发布返回 409，学生仍不可见。浏览器复测覆盖核对后发布、两次更正、教师历史与学生当前要求展示。独立评审和客户视角验收待完成。
+
 <a id="assignment-answer-grants"></a>
 
 ## M1 按作业管理助教答疑授权

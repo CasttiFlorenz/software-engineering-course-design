@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/access"
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/assignment"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/httpapi"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/identity"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/mail"
@@ -96,6 +97,7 @@ func run() error {
 			httpapi.WithWorkFiles(files, fileDB),
 			httpapi.WithAccounts(accounts),
 			httpapi.WithGrants(access.NewGrants(pool)),
+			httpapi.WithAssignments(assignment.New(pool)),
 		),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
