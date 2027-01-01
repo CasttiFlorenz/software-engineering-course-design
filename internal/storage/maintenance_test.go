@@ -30,6 +30,15 @@ func TestMaintenanceConfiguration(t *testing.T) {
 	}
 }
 
+func TestMaintenanceSkipsCanceledStartup(t *testing.T) {
+	store := newStore(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	store.Maintain(ctx, MaintenanceConfig{time.Second, time.Second, time.Second}, &references{}, func(int, error) {
+		t.Fatal("maintenance ran after cancellation")
+	})
+}
+
 func TestMaintenanceRetriesOnStartupAndStops(t *testing.T) {
 	store := newStore(t)
 	save(t, store, "orphan")
