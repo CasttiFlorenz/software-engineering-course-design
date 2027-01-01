@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: 研改账号与课程成员
-  version: 0.3.0
-  description: '关联 #142、#168。时间为 UTC，所有写操作校验来源。受限会话只允许查询会话、退出和本阶段激活操作。凭据与验证码禁止写入日志、重放记录或导出。'
+  version: 0.4.0
+  description: '关联 #134、#142、#168。时间为 UTC，所有写操作校验来源。受限会话只允许查询会话、退出和本阶段激活操作。凭据与验证码禁止写入日志、重放记录或导出。'
 servers:
 - url: /
 security:
@@ -62,6 +62,7 @@ paths:
                     - courseId: 12
                       courseName: 测试班
                       role: student
+                      canManageAssignments: false
                     activationState: active
                 pendingEmail:
                   summary: 等待验证邮箱，只可操作激活、查询会话和退出
@@ -114,6 +115,7 @@ paths:
                     - courseId: 12
                       courseName: 测试班
                       role: student
+                      canManageAssignments: false
                     activationState: active
                 pendingEmail:
                   summary: 等待验证邮箱，只可操作激活、查询会话和退出
@@ -768,6 +770,7 @@ components:
       - courseId
       - courseName
       - role
+      - canManageAssignments
       properties:
         courseId:
           type: integer
@@ -782,6 +785,9 @@ components:
           - student
           - teacher
           - ta
+        canManageAssignments:
+          type: boolean
+          description: 本人是否有该课程的作业管理权限。仅获授权的教师可新建、编辑、发布和更正作业。
     RestrictedSession:
       type: object
       additionalProperties: false

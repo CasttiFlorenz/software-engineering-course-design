@@ -4,6 +4,7 @@ export interface CourseRole {
   courseId: number
   courseName: string
   role: Role
+  canManageAssignments: boolean
 }
 
 // 客户端只按 activationState 判定阶段，mustChangePassword 仅作旧字段兼容。
@@ -31,6 +32,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: { fields?: string[]; field?: string; currentVersionNo?: number },
   ) {
     super(message)
   }
@@ -48,7 +50,7 @@ export async function request<T>(path: string, init?: RequestInit, signal?: Abor
   }
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(response.status, data?.code ?? 'UNKNOWN', data?.message ?? '请求失败')
+    throw new ApiError(response.status, data?.code ?? 'UNKNOWN', data?.message ?? '请求失败', data?.details)
   }
   return data as T
 }

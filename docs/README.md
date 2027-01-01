@@ -22,9 +22,9 @@
 | [需求追溯矩阵](02-requirements/requirements-traceability.md) | v1.2 | 待文档评审 |
 | [需求分析规约](03-analysis/analysis-specification.md) | v1.2 | 待文档评审 |
 | [分析模型追溯矩阵](03-analysis/analysis-traceability.md) | v1.2 | 待文档评审 |
-| [概要设计规约](04-high-level-design/high-level-design.md) | v1.2 | 待文档评审 |
+| [概要设计规约](04-high-level-design/high-level-design.md) | v1.3 | 待文档评审 |
 | [架构决策记录（ADR）](04-high-level-design/architecture-decisions.md) | v1.0 | 定稿 |
-| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.4 | 待文档评审，待课程签字 |
+| [详细设计规约与迭代计划](05-detailed-design/detailed-design.md) | v1.5 | 待文档评审，待课程签字 |
 | [测试计划](05-detailed-design/test-plan.md) | v1.3 | 待文档评审，待执行 |
 
 定稿标识对应本文档的内容基线，不代表软件发布或未决事项已获批准。图源和 PNG 随引用规约管理。需求与设计不同步时先登记差异，不自行改变业务规则。
@@ -42,7 +42,7 @@
 | 数据库 | [课程、作业与提交](04-high-level-design/database/course-submission.md) / [互评与修订](04-high-level-design/database/review-revision.md) / [ER 图件](04-high-level-design/database/) |
 | 构件活动 | [交稿、互评发布和补派裁决](figures.md#构件活动图) |
 | 部署 | [部署图与源文件](05-detailed-design/deployment/) |
-| 接口 | [OpenAPI 0.4.0](04-high-level-design/api/openapi.yaml) / [账号与课程成员](04-high-level-design/api/identity.yaml) |
+| 接口 | [OpenAPI 0.6.0](04-high-level-design/api/openapi.yaml) / [作业管理 0.3.0](04-high-level-design/api/course-submission.yaml) / [账号与课程成员 0.4.0](04-high-level-design/api/identity.yaml) |
 
 ## 开发与交付
 

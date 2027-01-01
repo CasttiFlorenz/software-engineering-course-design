@@ -5,14 +5,17 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/assignment"
 )
 
 // handler 持有账号与会话服务；未通过 Option 注入的能力不注册路由。
 type handler struct {
-	sessions SessionService
-	files    http.Handler
-	accounts AccountService
-	grants   GrantService
+	sessions    SessionService
+	files       http.Handler
+	accounts    AccountService
+	grants      GrantService
+	assignments *assignment.Service
 }
 
 func NewHandler(ready func(context.Context) error, sessions SessionService, options ...Option) http.Handler {
@@ -44,6 +47,9 @@ func NewHandler(ready func(context.Context) error, sessions SessionService, opti
 		router.HandleFunc("GET /api/session", h.currentSession)
 		router.HandleFunc("DELETE /api/session", h.logout)
 		router.HandleFunc("PUT /api/me/password", h.changePassword)
+		if h.assignments != nil {
+			h.assignmentRoutes(router)
+		}
 		if h.grants != nil {
 			router.HandleFunc("GET /api/courses/{courseId}/qa-grants", h.ordinaryOnly(h.grantSettings))
 			router.HandleFunc("PUT /api/courses/{courseId}/qa-grants", h.ordinaryOnly(h.setAnswerGrant))

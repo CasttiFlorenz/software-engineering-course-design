@@ -52,9 +52,10 @@ type DB interface {
 }
 
 type CourseRole struct {
-	CourseID   int64
-	CourseName string
-	Role       string
+	CourseID             int64
+	CourseName           string
+	Role                 string
+	CanManageAssignments bool
 }
 
 // SessionView 是会话接口对外暴露的白名单字段。
@@ -135,9 +136,9 @@ func (s *Service) Resolve(ctx context.Context, token string) (SessionView, error
 		return SessionView{}, ErrSessionInvalid
 	}
 	var (
-		view                    SessionView
-		restricted              bool
-		stage                   string
+		view       SessionView
+		restricted bool
+		stage      string
 	)
 	err := s.db.QueryRow(ctx, `SELECT s.account_id, a.login, a.name, s.restricted, a.activation_state, s.expires_at
         FROM sessions s JOIN accounts a ON a.id=s.account_id
@@ -419,7 +420,7 @@ func (s *Service) newToken(now time.Time) (sum []byte, token string, expiresAt t
 }
 
 func (s *Service) courses(ctx context.Context, accountID int64) ([]CourseRole, error) {
-	rows, err := s.db.Query(ctx, `SELECT c.id, c.name, m.role FROM course_members m
+	rows, err := s.db.Query(ctx, `SELECT c.id, c.name, m.role, m.can_manage_assignments FROM course_members m
         JOIN courses c ON c.id=m.course_id
         WHERE m.account_id=$1 AND m.active ORDER BY c.id`, accountID)
 	if err != nil {
@@ -429,7 +430,7 @@ func (s *Service) courses(ctx context.Context, accountID int64) ([]CourseRole, e
 	list := make([]CourseRole, 0)
 	for rows.Next() {
 		var item CourseRole
-		if err := rows.Scan(&item.CourseID, &item.CourseName, &item.Role); err != nil {
+		if err := rows.Scan(&item.CourseID, &item.CourseName, &item.Role, &item.CanManageAssignments); err != nil {
 			return nil, err
 		}
 		list = append(list, item)
