@@ -6,12 +6,25 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata" // The runtime image need not contain a zoneinfo database.
-	"unicode"
+
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/storage"
 )
 
 type Format struct {
 	Extensions []string `json:"allowedExtensions"`
 	MaxBytes   int64    `json:"maxSizeBytes"`
+}
+
+// 草稿可以暂不选格式，但已选的格式必须能交稿，且不能重复。
+func (f Format) validExtensions() bool {
+	seen := make(map[string]bool)
+	for _, ext := range f.Extensions {
+		if !storage.SupportsExtension(ext) || seen[ext] {
+			return false
+		}
+		seen[ext] = true
+	}
+	return true
 }
 
 type Criterion struct {
@@ -74,16 +87,7 @@ func (r Requirements) validate(now time.Time) error {
 	if r.Format.MaxBytes <= 0 {
 		fields = append(fields, "format.maxSizeBytes")
 	}
-	seen := make(map[string]bool)
-	for _, ext := range r.Format.Extensions {
-		if ext == "" || strings.HasPrefix(ext, ".") || strings.ContainsAny(ext, "/\\,") ||
-			strings.IndexFunc(ext, unicode.IsSpace) >= 0 || ext != strings.ToLower(ext) || seen[ext] {
-			fields = append(fields, "format.allowedExtensions")
-			break
-		}
-		seen[ext] = true
-	}
-	if len(r.Format.Extensions) == 0 {
+	if len(r.Format.Extensions) == 0 || !r.Format.validExtensions() {
 		fields = append(fields, "format.allowedExtensions")
 	}
 	if len(r.Criteria) == 0 {

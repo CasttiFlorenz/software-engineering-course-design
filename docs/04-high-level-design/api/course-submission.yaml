@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 研改作业发布、答疑与作品提交 API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     覆盖 UC-01 至 UC-09：作业发布与更正、查看要求、首次提交、替换、核对回执、
     提问、发布统一答复、查看统一答复。交付给 OD-05 汇总为统一契约。
@@ -60,7 +60,7 @@ paths:
       tags: [作业要求]
       summary: 查看本班已发布作业列表（UC-03）
       description: |
-        学生仅能看到本班已发布作业；草稿与跨班作业不出现在列表中。
+        本班成员可查看已发布作业，只有具备本班作业管理权限的教师可查看草稿。
         `x-traceability: R01 → FR-03 → UC-03`
       x-traceability:
         - FR-03
@@ -92,7 +92,8 @@ paths:
       tags: [作业要求]
       summary: 创建作业草稿（UC-01 前置）
       description: |
-        教师在指定班级下创建草稿。草稿对班级学生不可见，直到调用发布接口。
+        仅具备本班作业管理权限的教师可创建、编辑、发布和更正作业。
+        草稿可以暂不选格式，已选格式必须是系统支持的 PDF 或 TXT。
         `x-traceability: R01 → FR-01 → UC-01`
       x-traceability:
         - FR-01
@@ -150,7 +151,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: 非本班教师或未获作业管理权限的助教
+          description: 没有本班作业管理权限
           content:
             application/json:
               schema:
@@ -268,7 +269,7 @@ paths:
       tags: [作业要求]
       summary: 发布作业（UC-01）
       description: |
-        核对草稿版本、必填项、评分维度说明与截止时间，保存要求 V1、发布人和发布时间后向
+        核对草稿版本、必填项、文件格式、评分维度说明与截止时间，保存要求 V1、发布人和发布时间后向
         本班学生开放。任一项不通过时草稿保持原状。
         `x-traceability: R01 → FR-01 → UC-01`
       x-traceability:
@@ -306,7 +307,7 @@ paths:
                     publishedAt: '2026-12-01T03:00:00Z'
                     publishedByMemberId: 5
         '400':
-          description: 草稿版本缺失或格式错误、缺项、维度说明为空或截止时间不晚于服务器当前时间
+          description: 草稿版本无效、缺项、文件格式无效、维度说明为空或截止时间不晚于服务器当前时间
           content:
             application/json:
               schema:
@@ -341,7 +342,7 @@ paths:
       tags: [作业要求]
       summary: 查看要求版本历史（UC-02）
       description: |
-        按版本倒序返回历次发布与更正的要求内容，供教师追溯 V1 等历史版本。
+        按版本倒序返回历次发布与更正的要求内容。本班教师即使没有作业管理权限也可查看历史版本。
         学生无权查看历史版本，只通过作业详情读取当前版本。
         `x-traceability: R01 → FR-02 → UC-02`
       x-traceability:
@@ -443,7 +444,7 @@ paths:
                     updatedAt: '2026-12-10T02:00:00Z'
                     revisionSummary: 截止时间延后至 12 月 20 日
         '400':
-          description: 缺项、摘要为空或截止时间无效
+          description: 缺项、摘要为空、文件格式无效或截止时间无效
           content:
             application/json:
               schema:
@@ -1395,7 +1396,9 @@ components:
       properties:
         allowedExtensions:
           type: array
-          items: { type: string }
+          description: 草稿可为空数组，发布和更正时至少选择一种格式。
+          uniqueItems: true
+          items: { type: string, enum: [pdf, txt] }
           example: [pdf, txt]
         maxSizeBytes:
           type: integer

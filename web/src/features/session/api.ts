@@ -4,6 +4,7 @@ export interface CourseRole {
   courseId: number
   courseName: string
   role: Role
+  canManageAssignments: boolean
 }
 
 // 客户端只按 activationState 判定阶段，mustChangePassword 仅作旧字段兼容。

@@ -22,7 +22,10 @@ const base = props.original
 const published = base?.status === 'published'
 const title = ref(base?.title ?? '')
 const description = ref(base?.description ?? '')
-const extensions = ref(base?.format.allowedExtensions.join(', ') ?? 'pdf')
+const supportedExtensions = ['pdf', 'txt']
+const extensions = ref(base?.format.allowedExtensions ?? ['pdf'])
+const invalidFormats = computed(() => extensions.value.some((ext, i) =>
+  !supportedExtensions.includes(ext) || extensions.value.indexOf(ext) !== i))
 const limit = ref<number | string>(base?.format.maxSizeBytes ?? 10485760)
 const summary = ref('')
 const criteria = ref(base?.criteria.map(({ name, description }) => ({ name, description })) ??
@@ -39,7 +42,7 @@ const timezone = ref(base?.timezone || zone)
 const data = computed<Requirements>(() => ({
   title: title.value, description: description.value,
   format: {
-    allowedExtensions: extensions.value.split(/[,，\s]+/).filter(Boolean).map(x => x.toLowerCase()),
+    allowedExtensions: extensions.value,
     maxSizeBytes: Number(limit.value),
   },
   deadline: props.original && deadline.value === localInput(props.original.deadline) ? props.original.deadline :
@@ -66,7 +69,7 @@ function rebase() {
   if (now.timezone === before.timezone) timezone.value = next.timezone
   if (now.format.maxSizeBytes === before.format.maxSizeBytes) limit.value = next.format.maxSizeBytes
   if (JSON.stringify(now.format.allowedExtensions) === JSON.stringify(before.format.allowedExtensions)) {
-    extensions.value = next.format.allowedExtensions.join(', ')
+    extensions.value = next.format.allowedExtensions
   }
   if (JSON.stringify(now.criteria) === JSON.stringify(before.criteria)) criteria.value = next.criteria
   initial.value = JSON.stringify(next)
@@ -74,7 +77,7 @@ function rebase() {
 }
 
 function submit() {
-  if (props.latest || props.busy) return
+  if (props.latest || props.busy || invalidFormats.value || (published && !extensions.value.length)) return
   if (!published || !base) {
     emit('save', data.value)
     return
@@ -107,13 +110,21 @@ function submit() {
       <label>作业标题<input v-model="title" :aria-invalid="fields.includes('title')" /></label>
       <label>作业说明<textarea v-model="description" rows="4" :aria-invalid="fields.includes('description')" /></label>
       <div class="pair">
-        <label>允许格式（逗号分隔）
-          <input v-model="extensions" placeholder="pdf, txt" :aria-invalid="fields.includes('format.allowedExtensions')" />
-        </label>
+        <fieldset class="formats" :aria-invalid="invalidFormats || fields.includes('format.allowedExtensions')">
+          <legend>允许格式（可多选）</legend>
+          <label v-for="ext in supportedExtensions" :key="ext">
+            <input v-model="extensions" type="checkbox" :value="ext" />{{ ext.toUpperCase() }}
+          </label>
+        </fieldset>
         <label>文件上限（字节）
           <input v-model="limit" type="number" step="1" :aria-invalid="fields.includes('format.maxSizeBytes')" />
         </label>
       </div>
+      <div v-if="invalidFormats" role="alert">
+        原格式含不支持或重复的选项，请核对后再提交。
+        <button type="button" @click="extensions = supportedExtensions.filter(ext => extensions.includes(ext))">清除无效格式</button>
+      </div>
+      <small v-else-if="!extensions.length">发布或更正前请至少选择一种格式。</small>
       <label>截止时间（{{ zone }}）
         <input v-model="deadline" type="datetime-local" step="1" :aria-invalid="fields.includes('deadline')" />
       </label>
@@ -136,8 +147,8 @@ function submit() {
       </label>
       <small v-else>保存后仅有管理权限的教师可见。发布后本班成员即可查看。</small>
       <div class="actions">
-        <button class="primary" type="submit" :disabled="!!latest">{{ published ? '确认更正' : '保存草稿' }}</button>
-        <button v-if="base && !published" type="button" :disabled="dirty || !!latest" @click="emit('publish')">发布作业</button>
+        <button class="primary" type="submit" :disabled="!!latest || invalidFormats || (published && !extensions.length)">{{ published ? '确认更正' : '保存草稿' }}</button>
+        <button v-if="base && !published" type="button" :disabled="dirty || !!latest || invalidFormats || !extensions.length" @click="emit('publish')">发布作业</button>
         <button type="button" @click="emit('cancel')">取消</button>
       </div>
       <small v-if="base && !published && dirty">修改后请先保存草稿，再发布。</small>
@@ -151,6 +162,8 @@ h4 { margin: 0; }
 fieldset { display: grid; gap: .9rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .pair, .actions { display: flex; gap: .6rem; align-items: end; flex-wrap: wrap; }
 .pair label { flex: 1 1 12rem; min-width: 0; }
+.formats { display: flex; flex: 1 1 12rem; }
+.formats label { display: flex; flex: none; align-items: center; padding: .55rem 0; }
 input, textarea { min-width: 0; box-sizing: border-box; padding: .55rem; border: 1px solid #96aabc; border-radius: .35rem; font: inherit; }
 [aria-invalid=true] { border-color: #ac3127; box-shadow: 0 0 0 1px #ac3127; }
 aside { background: #fff8df; padding: 1rem; }

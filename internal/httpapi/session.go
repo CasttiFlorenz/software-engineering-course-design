@@ -34,9 +34,21 @@ func SessionFrom(ctx context.Context) (identity.SessionView, bool) {
 }
 
 type courseJSON struct {
-	CourseID   int64  `json:"courseId"`
-	CourseName string `json:"courseName"`
-	Role       string `json:"role"`
+	CourseID             int64  `json:"courseId"`
+	CourseName           string `json:"courseName"`
+	Role                 string `json:"role"`
+	CanManageAssignments bool   `json:"canManageAssignments"`
+}
+
+func toCoursesJSON(roles []identity.CourseRole) []courseJSON {
+	courses := make([]courseJSON, 0, len(roles))
+	for _, c := range roles {
+		courses = append(courses, courseJSON{
+			CourseID: c.CourseID, CourseName: c.CourseName, Role: c.Role,
+			CanManageAssignments: c.CanManageAssignments,
+		})
+	}
+	return courses
 }
 
 // sessionJSON 用指针区分受限会话：受限时只输出激活阶段、改密标记与到期时间。
@@ -60,10 +72,7 @@ func viewJSON(view identity.SessionView) sessionJSON {
 	if view.Restricted() {
 		return out
 	}
-	courses := make([]courseJSON, 0, len(view.Courses))
-	for _, c := range view.Courses {
-		courses = append(courses, courseJSON{CourseID: c.CourseID, CourseName: c.CourseName, Role: c.Role})
-	}
+	courses := toCoursesJSON(view.Courses)
 	out.AccountID = &view.AccountID
 	out.Name = view.Name
 	out.Login = view.Login

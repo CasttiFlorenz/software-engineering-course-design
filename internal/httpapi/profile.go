@@ -39,15 +39,11 @@ type profileJSON struct {
 }
 
 func toProfileJSON(view identity.ProfileView) profileJSON {
-	courses := make([]courseJSON, 0, len(view.Courses))
-	for _, c := range view.Courses {
-		courses = append(courses, courseJSON{CourseID: c.CourseID, CourseName: c.CourseName, Role: c.Role})
-	}
 	return profileJSON{
 		AccountID: view.AccountID,
 		Login:     view.Login,
 		Name:      view.Name,
-		Courses:   courses,
+		Courses:   toCoursesJSON(view.Courses),
 		Email:     view.Email,
 	}
 }

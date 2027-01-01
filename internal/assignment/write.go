@@ -20,6 +20,9 @@ func (s *Service) Create(ctx context.Context, account, course int64, r Requireme
 		if !m.manager {
 			return ErrForbidden
 		}
+		if !r.Format.validExtensions() {
+			return invalid("format.allowedExtensions")
+		}
 		var id int64
 		err = tx.QueryRow(ctx, `INSERT INTO assignments(course_id,allow_replacement,draft_content)
    VALUES ($1,true,$2) RETURNING id`, course, newDraft(r, 1)).Scan(&id)
@@ -65,6 +68,9 @@ func (s *Service) Save(ctx context.Context, account, id, expected int64, r Requi
 		}
 		if err = current.checkDraft(expected); err != nil {
 			return err
+		}
+		if !r.Format.validExtensions() {
+			return invalid("format.allowedExtensions")
 		}
 		if _, err = tx.Exec(ctx, `UPDATE assignments SET draft_content=$2 WHERE id=$1`, id, newDraft(r, expected+1)); err != nil {
 			return err

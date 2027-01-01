@@ -2,6 +2,14 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+<a id="assignment-formats-permissions"></a>
+
+## M1 作业格式与教师管理权限
+
+[#134](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/134) · UC-01 至 UC-03、AT-01。[作业接口](04-high-level-design/api/course-submission.yaml) 0.2.0 → 0.3.0，[账号与课程成员](04-high-level-design/api/identity.yaml) 0.3.0 → 0.4.0，[统一 OpenAPI](04-high-level-design/api/openapi.yaml) 0.5.0 → 0.6.0。
+
+草稿可以暂不选格式。发布或更正时须选择 PDF、TXT 或两者。旧草稿中的无效格式须先清除并保存。会话和个人资料按课程返回 `canManageAssignments`。仅有管理权限的本班教师可新建、编辑、发布和更正作业，所有本班教师均可查看已发布作业的历史版本。沿用现有课程成员字段，无需数据库迁移。
+
 <a id="assignment-draft-version"></a>
 
 ## M1 作业草稿并发保护与发布时间

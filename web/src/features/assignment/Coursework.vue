@@ -10,11 +10,14 @@ const emit = defineEmits<{ sessionExpired: [] }>()
 const courseId = ref<number>()
 const course = computed(() => props.courses.find(c => c.courseId === courseId.value))
 const teacher = computed(() => course.value?.role === 'teacher')
+const canManage = computed(() => teacher.value && course.value?.canManageAssignments === true)
 const list = ref<Summary[]>([])
+const visibleList = computed(() => canManage.value ? list.value : list.value.filter(a => a.currentVersionNo > 0))
 const current = ref<Assignment | null>(null)
 const latest = ref<Assignment | null>(null)
 const versions = ref<Version[] | null>(null)
-const editing = ref(false)
+const editRequested = ref(false)
+const editing = computed(() => canManage.value && (editRequested.value || current.value?.status === 'draft'))
 const busy = ref(false)
 const error = ref('')
 const fields = ref<string[]>([])
@@ -23,7 +26,7 @@ const editorKey = ref(0)
 const roles = { student: '学生', teacher: '教师', ta: '助教' }
 const labels: Record<string, string> = {
   title: '作业标题', description: '作业说明', timezone: '时区', deadline: '截止时间须晚于当前时间',
-  'format.maxSizeBytes': '文件上限须为正整数', 'format.allowedExtensions': '请填写不重复且不带前导点的扩展名',
+  'format.maxSizeBytes': '文件上限须为正整数', 'format.allowedExtensions': '请选择 PDF、TXT 或两者，不能重复',
   criteria: '至少一个评价维度', summary: '更正摘要',
 }
 function label(key: string) {
@@ -66,7 +69,7 @@ function navigate() {
   current.value = latest.value = versions.value = null
   courseId.value = undefined
   list.value = []
-  editing.value = false
+  editRequested.value = false
   void run(async signal => {
     if (!match) return
     const id = Number(match[2])
@@ -79,7 +82,6 @@ function navigate() {
       if (signal.aborted) return
       current.value = a
       courseId.value = a.courseId
-      editing.value = a.status === 'draft'
     }
   })
 }
@@ -95,7 +97,7 @@ onUnmounted(() => {
 function show(a: Assignment, message: string) {
   history.replaceState(null, '', `#/assignments/${a.id}`)
   current.value = a
-  editing.value = a.status === 'draft'
+  editRequested.value = false
   latest.value = versions.value = null
   editorKey.value++
   error.value = ''
@@ -104,7 +106,7 @@ function show(a: Assignment, message: string) {
 
 function update(action: (base: Assignment, signal: AbortSignal) => Promise<Assignment>) {
   const base = current.value
-  if (!base || latest.value || busy.value) return
+  if (!canManage.value || !base || latest.value || busy.value) return
   void run(async signal => {
     try {
       const a = await action(base, signal)
@@ -119,6 +121,7 @@ function update(action: (base: Assignment, signal: AbortSignal) => Promise<Assig
   })
 }
 function save(data: Requirements) {
+  if (!canManage.value || busy.value) return
   if (current.value) return update((base, signal) => assignments.save(base, data, signal))
   void run(async signal => {
     const a = await assignments.create(courseId.value!, data, signal)
@@ -184,7 +187,7 @@ function historyView() {
         :busy="busy" :fields="fields" @save="save" @publish="publish" @revise="revise" @rebase="rebase"
         @cancel="current?.status === 'draft' ? locationHash(course.courseId) : navigate()" />
 
-      <article v-else-if="current">
+      <article v-else-if="current?.status === 'published'">
         <div class="bar">
           <b>当前要求 · V{{ current.currentVersionNo }}</b>
           <span v-if="current.publishedAt">首次发布于 {{ dateLabel(current.publishedAt) }}</span>
@@ -193,7 +196,7 @@ function historyView() {
         <p v-if="current.revisionSummary" class="change">更正摘要　{{ current.revisionSummary }}</p>
         <RequirementsView :value="current" />
         <div v-if="teacher" class="bar">
-          <button class="primary" :disabled="busy || Date.parse(current.deadline) <= Date.now()" @click="editing = true">更正要求</button>
+          <button v-if="canManage" class="primary" :disabled="busy || Date.parse(current.deadline) <= Date.now()" @click="editRequested = true">更正要求</button>
           <button :disabled="busy" @click="historyView">{{ versions ? '收起历史' : '查看历史版本' }}</button>
         </div>
         <details v-for="version in versions" :key="version.requirementVersionId">
@@ -202,13 +205,14 @@ function historyView() {
         </details>
       </article>
 
+      <p v-else-if="current">没有该课程的作业管理权限，无法查看草稿。</p>
       <template v-else-if="!error">
         <div class="bar">
           <h4>作业列表</h4>
-          <button v-if="teacher" class="primary" :disabled="busy" @click="editing = true">新建作业</button>
+          <button v-if="canManage" class="primary" :disabled="busy" @click="editRequested = true">新建作业</button>
         </div>
-        <p v-if="!busy && !list.length">暂无作业。</p>
-        <a v-for="a in list" :key="a.id" class="row" :href="`#/assignments/${a.id}`">
+        <p v-if="!busy && !visibleList.length">暂无作业。</p>
+        <a v-for="a in visibleList" :key="a.id" class="row" :href="`#/assignments/${a.id}`">
           <b>{{ a.title || '未命名作业' }}</b>
           <span>{{ a.currentVersionNo ? 'V' + a.currentVersionNo : '草稿' }}</span>
           <small>{{ Date.parse(a.deadline) <= Date.now() ? '已截止' : '截止' }} · {{ dateLabel(a.deadline) }}</small>

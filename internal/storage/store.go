@@ -35,6 +35,11 @@ type Limits struct {
 	AllowedExtensions []string // txt or pdf, with or without a leading dot
 }
 
+// SupportsExtension reports whether the store accepts a lowercase, dotless extension.
+func SupportsExtension(ext string) bool {
+	return ext == "pdf" || ext == "txt"
+}
+
 type StoredFile struct {
 	Key       string
 	Bytes     int64
@@ -116,7 +121,7 @@ func (s *Store) stage(ctx context.Context, originalName string, input io.Reader,
 			allowed = true
 		}
 	}
-	if !allowed || (ext != "txt" && ext != "pdf") {
+	if !allowed || !SupportsExtension(ext) {
 		return result, ErrUnsupportedType
 	}
 	if err = ctx.Err(); err != nil {
