@@ -95,6 +95,7 @@ func run() error {
 		Handler: httpapi.NewHandler(checkReady, accounts,
 			httpapi.WithWorkFiles(files, fileDB),
 			httpapi.WithAccounts(accounts),
+			httpapi.WithMembers(accounts),
 			httpapi.WithGrants(access.NewGrants(pool)),
 		),
 		ReadHeaderTimeout: 5 * time.Second,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import GrantSettings from './features/access/GrantSettings.vue'
+import CourseMembers from './features/members/CourseMembers.vue'
 import {
   ApiError,
   accountApi,
@@ -680,6 +681,13 @@ onMounted(async () => {
         </li>
       </ul>
       <p v-else>暂未加入课程。</p>
+
+      <CourseMembers
+        v-if="teachingCourses.length"
+        :key="profile?.accountId"
+        :courses="teachingCourses"
+        @session-expired="resetToLogin('会话已过期，请重新登录')"
+      />
 
       <GrantSettings
         v-if="teachingCourses.length"

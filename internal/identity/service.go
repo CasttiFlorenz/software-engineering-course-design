@@ -114,7 +114,7 @@ func (s *Service) Login(ctx context.Context, login, password, previousToken stri
 	}
 
 	activation := ActivationState(stage)
-	token, expiresAt, err := s.issue(ctx, id, activation != ActivationActive, previousToken)
+	token, expiresAt, err := s.issue(ctx, id, hash, activation, previousToken)
 	if err != nil {
 		return "", SessionView{}, err
 	}
@@ -135,9 +135,9 @@ func (s *Service) Resolve(ctx context.Context, token string) (SessionView, error
 		return SessionView{}, ErrSessionInvalid
 	}
 	var (
-		view                    SessionView
-		restricted              bool
-		stage                   string
+		view       SessionView
+		restricted bool
+		stage      string
 	)
 	err := s.db.QueryRow(ctx, `SELECT s.account_id, a.login, a.name, s.restricted, a.activation_state, s.expires_at
         FROM sessions s JOIN accounts a ON a.id=s.account_id
@@ -380,7 +380,7 @@ func (s *Service) consumePasswordCode(ctx context.Context, tx pgx.Tx, session se
 }
 
 // issue 在事务内轮换旧会话并写入新会话。
-func (s *Service) issue(ctx context.Context, accountID int64, restricted bool, previousToken string) (string, time.Time, error) {
+func (s *Service) issue(ctx context.Context, accountID int64, passwordHash string, activation ActivationState, previousToken string) (string, time.Time, error) {
 	now := s.now()
 	raw, token, expiresAt, err := s.newToken(now)
 	if err != nil {
@@ -391,6 +391,21 @@ func (s *Service) issue(ctx context.Context, accountID int64, restricted bool, p
 		return "", time.Time{}, err
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
+	// A password reset after the initial bcrypt check must not leave a fresh
+	// session backed by the old password. Serialize issuance with account updates.
+	var currentHash, stage string
+	var active bool
+	err = tx.QueryRow(ctx, `SELECT password_hash, activation_state, active FROM accounts
+        WHERE id=$1 FOR UPDATE`, accountID).Scan(&currentHash, &stage, &active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", time.Time{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	if !active || currentHash != passwordHash || ActivationState(stage) != activation {
+		return "", time.Time{}, ErrInvalidCredentials
+	}
 	if previousToken != "" {
 		if _, err := tx.Exec(ctx,
 			"UPDATE sessions SET revoked_at=$2 WHERE token_hash=$1 AND revoked_at IS NULL",
@@ -399,7 +414,7 @@ func (s *Service) issue(ctx context.Context, accountID int64, restricted bool, p
 		}
 	}
 	if _, err := tx.Exec(ctx, "INSERT INTO sessions(token_hash, account_id, restricted, expires_at) VALUES ($1,$2,$3,$4)",
-		raw, accountID, restricted, expiresAt); err != nil {
+		raw, accountID, activation != ActivationActive, expiresAt); err != nil {
 		return "", time.Time{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {

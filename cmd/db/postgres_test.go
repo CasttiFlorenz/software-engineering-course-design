@@ -130,6 +130,9 @@ func TestPostgres(t *testing.T) {
 		must(t, db.QueryRow(ctx, "SELECT password_hash FROM accounts WHERE login='001'").Scan(&hash))
 		must(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)))
 	})
+	t.Run("course-members", func(t *testing.T) {
+		testCourseMembers(t, newDatabase(t, admin, "_test"))
+	})
 	t.Run("qa-grant-management", func(t *testing.T) {
 		testGrantManagement(t, newDatabase(t, admin, "_test"))
 	})
