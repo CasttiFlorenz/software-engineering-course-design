@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"testing"
 
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/access"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -30,6 +33,75 @@ func testQA(t *testing.T, db *pgx.Conn) {
         SELECT s.course_id,s.assignment_id,m.id FROM assignment_qa_staff s
         JOIN course_members m ON m.course_id<>s.course_id`)
 	check(t, db, "SELECT count(*)=1 FROM assignment_answers WHERE is_current_answer")
+	t.Run("revoke-one-assignment", func(t *testing.T) {
+		testQARevocationData(t, db)
+	})
+}
+
+// Exercise the database authorization for IT-02 using the same account before
+// and after revocation.
+func testQARevocationData(t *testing.T, db *pgx.Conn) {
+	ctx := t.Context()
+	tx, err := db.Begin(ctx)
+	must(t, err)
+	defer tx.Rollback(context.Background())
+
+	var accountID, memberID, courseID, assignmentA, assignmentB int64
+	must(t, tx.QueryRow(ctx, `UPDATE course_members m SET active=true FROM accounts a
+        WHERE a.id=m.account_id AND a.login='H' AND m.role='ta'
+        RETURNING a.id, m.id, m.course_id`).Scan(&accountID, &memberID, &courseID))
+	for _, assignment := range []struct {
+		title string
+		id    *int64
+	}{{"作业甲", &assignmentA}, {"作业乙", &assignmentB}} {
+		must(t, tx.QueryRow(ctx, `SELECT assignment_id FROM assignment_requirement_versions
+            WHERE course_id=$1 AND title=$2 AND version_no=1`, courseID, assignment.title).Scan(assignment.id))
+	}
+	granted, err := tx.Exec(ctx, `INSERT INTO assignment_qa_staff (course_id, assignment_id, member_id)
+        VALUES ($1, $2, $4), ($1, $3, $4)`, courseID, assignmentA, assignmentB, memberID)
+	must(t, err)
+	if granted.RowsAffected() != 2 {
+		t.Fatal("expected grants on both assignments")
+	}
+	var questionA, questionB int64
+	must(t, tx.QueryRow(ctx, `SELECT id FROM assignment_questions WHERE assignment_id=$1`, assignmentA).Scan(&questionA))
+	must(t, tx.QueryRow(ctx, `INSERT INTO assignment_questions (course_id, assignment_id, asker_member_id, content, identity_mode)
+        SELECT course_id, $2, asker_member_id, 'Question on B', 'anonymous'
+        FROM assignment_questions WHERE id=$1 RETURNING id`, questionA, assignmentB).Scan(&questionB))
+	permission, err := access.AuthorizeAnswerWrite(ctx, tx, accountID, questionA)
+	must(t, err)
+	if permission.CourseID != courseID || permission.AssignmentID != assignmentA || permission.MemberID != memberID {
+		t.Fatalf("wrong permission: %+v", permission)
+	}
+	var answerID int64
+	must(t, tx.QueryRow(ctx, `INSERT INTO assignment_answers
+        (course_id, question_id, version_no, published_by_member_id, content, unified, scope, is_current_answer)
+        SELECT course_id, id, 2, $2, 'Historical answer from H', false, 'asker_teachers', false
+        FROM assignment_questions WHERE assignment_id=$1 RETURNING id`, assignmentA, memberID).Scan(&answerID))
+
+	revoked, err := tx.Exec(ctx, `DELETE FROM assignment_qa_staff
+        WHERE course_id=$1 AND assignment_id=$2 AND member_id=$3`, courseID, assignmentA, memberID)
+	must(t, err)
+	if revoked.RowsAffected() != 1 {
+		t.Fatal("expected exactly one grant to be revoked")
+	}
+	if _, err := access.AuthorizeAnswerWrite(ctx, tx, accountID, questionA); !errors.Is(err, access.ErrAnswerForbidden) {
+		t.Fatalf("expected question on A to be forbidden after revocation, got %v", err)
+	}
+	permission, err = access.AuthorizeAnswerWrite(ctx, tx, accountID, questionB)
+	must(t, err)
+	if permission.AssignmentID != assignmentB || permission.MemberID != memberID {
+		t.Fatalf("wrong permission for B: %+v", permission)
+	}
+	var hasA, hasB, hasAnswer bool
+	must(t, tx.QueryRow(ctx, `SELECT
+        EXISTS (SELECT 1 FROM assignment_qa_staff WHERE member_id=$1 AND assignment_id=$2),
+        EXISTS (SELECT 1 FROM assignment_qa_staff WHERE member_id=$1 AND assignment_id=$3),
+        EXISTS (SELECT 1 FROM assignment_answers WHERE id=$4 AND published_by_member_id=$1)`,
+		memberID, assignmentA, assignmentB, answerID).Scan(&hasA, &hasB, &hasAnswer))
+	if hasA || !hasB || !hasAnswer {
+		t.Fatalf("after revoking A: grant A=%t, grant B=%t, historical answer=%t", hasA, hasB, hasAnswer)
+	}
 }
 
 // Two assignments, the same student, one successful submission and a later correction.
