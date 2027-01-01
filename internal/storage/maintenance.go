@@ -43,6 +43,10 @@ func (s *Store) Maintain(ctx context.Context, config MaintenanceConfig, guard Re
 		return
 	}
 	run := func() {
+		// A pending tick can win the select even after cancellation.
+		if ctx.Err() != nil {
+			return
+		}
 		cycle, cancel := context.WithTimeout(ctx, config.Timeout)
 		defer cancel()
 		n, err := s.Cleanup(cycle, time.Now().Add(-config.Retention), guard)
@@ -53,7 +57,7 @@ func (s *Store) Maintain(ctx context.Context, config MaintenanceConfig, guard Re
 	run()
 	ticker := time.NewTicker(config.Interval)
 	defer ticker.Stop()
-	for {
+	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
 			return

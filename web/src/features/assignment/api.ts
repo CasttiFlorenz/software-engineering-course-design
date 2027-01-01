@@ -22,6 +22,7 @@ export interface Summary {
 export interface Assignment extends Requirements, Omit<Summary, 'hasRevision'> {
   courseId: number
   status: 'draft' | 'published'
+  allowReplacement: boolean
   draftVersion?: number
   publishedAt: string | null
   revisionSummary: string | null

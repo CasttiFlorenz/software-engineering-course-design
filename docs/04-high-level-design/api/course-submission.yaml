@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 研改作业发布、答疑与作品提交 API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     覆盖 UC-01 至 UC-09：作业发布与更正、查看要求、首次提交、替换、核对回执、
     提问、发布统一答复、查看统一答复。交付给 OD-05 汇总为统一契约。
@@ -34,7 +34,7 @@ info:
     - `assignmentId` ↔ `assignments.id`；`currentRequirementVersionId` ↔ `assignment_requirement_versions.id`
     - `criteria[].id` ↔ `evaluation_criteria.id`；发布互评时按该要求版本冻结
     - `submissionId` ↔ `submission_records.id`；`versionNo` ↔ `work_versions.version_no`
-    - 回执对应 `submission_receipts`，首交与换稿成功各生成一次；独立修订不生成初稿回执
+    - `receiptId` ↔ `submission_receipts.id`，首交与换稿成功各生成一次；独立修订不生成初稿回执
     - `qa` ↔ `assignment_qa_spaces`；`questionId` ↔ `assignment_questions.id`
     - `answerId` ↔ `assignment_answers.id`；`isCurrent` ↔ `assignment_answers.is_current_answer`
     - `visibility.memberIds` ↔ `answer_visibility_members`，元素为课程成员 ID
@@ -521,6 +521,7 @@ paths:
                 success:
                   value:
                     submissionId: 501
+                    receiptId: 901
                     assignmentId: 101
                     versionNo: 1
                     fileName: report.pdf
@@ -621,6 +622,7 @@ paths:
                 success:
                   value:
                     submissionId: 501
+                    receiptId: 902
                     assignmentId: 101
                     versionNo: 2
                     fileName: report-final.pdf
@@ -704,11 +706,13 @@ paths:
                 history:
                   value:
                     - versionNo: 2
+                      receiptId: 902
                       fileName: report-final.pdf
                       fileSize: 210944
                       submittedAt: '2026-12-16T01:10:00Z'
                       isCurrent: true
                     - versionNo: 1
+                      receiptId: 901
                       fileName: report.pdf
                       fileSize: 204800
                       submittedAt: '2026-12-15T08:30:00Z'
@@ -763,6 +767,7 @@ paths:
                 sealed:
                   value:
                     submissionId: 501
+                    receiptId: 902
                     assignmentId: 101
                     versionNo: 2
                     fileName: report-final.pdf
@@ -1557,8 +1562,9 @@ components:
 
     SubmissionReceipt:
       type: object
-      required: [submissionId, assignmentId, versionNo, fileName, fileSize, submittedAt, status]
+      required: [receiptId, submissionId, assignmentId, versionNo, fileName, fileSize, submittedAt, status]
       properties:
+        receiptId: { type: integer, format: int64 }
         submissionId: { type: integer, format: int64 }
         assignmentId: { type: integer, format: int64 }
         versionNo:
@@ -1582,8 +1588,9 @@ components:
 
     SubmissionVersion:
       type: object
-      required: [versionNo, fileName, fileSize, submittedAt, isCurrent]
+      required: [receiptId, versionNo, fileName, fileSize, submittedAt, isCurrent]
       properties:
+        receiptId: { type: integer, format: int64 }
         versionNo: { type: integer, format: int32 }
         fileName: { type: string }
         fileSize: { type: integer, format: int64 }
