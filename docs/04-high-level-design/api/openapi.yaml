@@ -1,10 +1,10 @@
 openapi: 3.0.3
 info:
   title: 研改统一 API 契约
-  version: 0.6.0
+  version: 0.7.0
   description: |-
-    覆盖 UC-01 至 UC-29，关联 #107、#134、#142、#168。UC-01 至 UC-03 使用同目录 course-submission.yaml，
-    UC-04 至 UC-09 沿用 PR #110 固定提交 d609213fd3432a0452a899e649b2d2b2c8de23fe。
+    覆盖 UC-01 至 UC-29，关联 #107、#134、#136、#142、#168。UC-01 至 UC-06 使用同目录 course-submission.yaml，
+    UC-07 至 UC-09 沿用 PR #110 固定提交 d609213fd3432a0452a899e649b2d2b2c8de23fe。
     UC-24 至 UC-29 由 identity.yaml 定义。登录及自助找回免会话。受限会话仅可查会话、退出及执行当前激活步骤。
     课程信息中的 canManageAssignments 标明本人在该课程的作业管理权限。发布和更正作业时只允许 PDF、TXT 或两者。
     UC-10 至 UC-23 由 review-revision.yaml 定义。解析总入口需要联网读取 OD-04；本地互评文件可独立解析。
@@ -108,9 +108,9 @@ paths:
   /api/assignments/{assignmentId}: {$ref: './course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}'}
   /api/assignments/{assignmentId}/publish: {$ref: './course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1publish'}
   /api/assignments/{assignmentId}/revisions: {$ref: './course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1revisions'}
-  /api/assignments/{assignmentId}/submissions: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions'}
-  /api/submissions/{submissionId}/versions: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1submissions~1{submissionId}~1versions'}
-  /api/assignments/{assignmentId}/submissions/me: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions~1me'}
+  /api/assignments/{assignmentId}/submissions: {$ref: './course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions'}
+  /api/submissions/{submissionId}/versions: {$ref: './course-submission.yaml#/paths/~1api~1submissions~1{submissionId}~1versions'}
+  /api/assignments/{assignmentId}/submissions/me: {$ref: './course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1submissions~1me'}
   /api/assignments/{assignmentId}/questions: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1questions'}
   /api/questions/{questionId}/visibility: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1questions~1{questionId}~1visibility'}
   /api/questions/{questionId}/answers: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1questions~1{questionId}~1answers'}

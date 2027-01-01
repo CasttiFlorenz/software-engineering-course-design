@@ -50,7 +50,11 @@ export async function request<T>(path: string, init?: RequestInit, signal?: Abor
   }
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ApiError(response.status, data?.code ?? 'UNKNOWN', data?.message ?? '请求失败', data?.details)
+    // 服务异常时不展示网关或数据库的原始错误。
+    const message = response.status >= 500
+      ? '服务暂时不可用，请稍后重试'
+      : data?.message ?? '请求失败'
+    throw new ApiError(response.status, data?.code ?? 'UNKNOWN', message, data?.details)
   }
   return data as T
 }

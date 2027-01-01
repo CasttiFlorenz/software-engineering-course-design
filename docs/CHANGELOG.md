@@ -2,6 +2,14 @@
 
 以合入主分支为生效点。定稿版本和软件发布版本分别管理。初次登记以 main 的 `577ef43` 为比较起点，合并前属于拟发布版本。
 
+## M1 交稿、换稿与截止封存
+
+[#136](https://github.com/CasttiFlorenz/software-engineering-course-design/issues/136) - UC-04 至 UC-06、NFC-03、AT-02、IT-08。[作业与提交](04-high-level-design/api/course-submission.yaml) 0.3.0 → 0.4.0，[统一 OpenAPI](04-high-level-design/api/openapi.yaml) 0.6.0 → 0.7.0。
+
+- 首交、换稿、当前回执和历史版本增加 `receiptId`。同一学生的同一份作业沿用提交编号，每次成功交稿有独立回执，重试返回原回执。统一入口改用本地提交接口定义。
+- 核对 US-04 至 US-06、提交与封存活动图、概要设计数据模型及详细设计第 1.9 节。沿用已有回执表和封存版本引用，业务规则与表结构不变。
+- 验证见 `cmd/db/submissions_test.go`。检查同键重试、并发换稿、失败回滚、越权读取与重复封存，浏览器核对回执及版本历史。
+
 <a id="assignment-formats-permissions"></a>
 
 ## M1 作业格式与教师管理权限

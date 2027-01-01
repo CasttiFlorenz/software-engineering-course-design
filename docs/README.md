@@ -42,7 +42,7 @@
 | 数据库 | [课程、作业与提交](04-high-level-design/database/course-submission.md) / [互评与修订](04-high-level-design/database/review-revision.md) / [ER 图件](04-high-level-design/database/) |
 | 构件活动 | [交稿、互评发布和补派裁决](figures.md#构件活动图) |
 | 部署 | [部署图与源文件](05-detailed-design/deployment/) |
-| 接口 | [OpenAPI 0.6.0](04-high-level-design/api/openapi.yaml) / [作业管理 0.3.0](04-high-level-design/api/course-submission.yaml) / [账号与课程成员 0.4.0](04-high-level-design/api/identity.yaml) |
+| 接口 | [OpenAPI 0.7.0](04-high-level-design/api/openapi.yaml) / [作业与提交 0.4.0](04-high-level-design/api/course-submission.yaml) / [账号与课程成员 0.4.0](04-high-level-design/api/identity.yaml) |
 
 ## 开发与交付
 

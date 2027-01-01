@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { BookOpen, ShieldCheck, UserRound, LogOut, BookOpenCheck, KeyRound, Mail, LoaderCircle, ArrowLeft } from '@lucide/vue'
 import GrantSettings from './features/access/GrantSettings.vue'
 import Coursework from './features/assignment/Coursework.vue'
 import {
@@ -15,7 +16,7 @@ import {
 
 type Phase = 'checking' | 'login' | 'recovery' | 'change' | 'pending' | 'home'
 
-// 发码时把目标邮箱一起保存：确认必须使用发码时的目标，而不是输入框的当前值。
+// 发码时把邮箱一起保存：确认必须使用发码时的目标，而不是输入框的当前值。
 interface PendingCode extends EmailPending {
   targetEmail: string
 }
@@ -24,6 +25,40 @@ const phase = ref<Phase>('checking')
 const activation = ref<ActivationState | null>(null)
 const session = ref<SessionView | null>(null)
 const profile = ref<Profile | null>(null)
+type AccountView = 'overview' | 'email' | 'password'
+const accountView = ref<AccountView>('overview')
+const roleNames = { teacher: '教师', ta: '助教', student: '学生' }
+const accountHeading = ref<HTMLElement | null>(null)
+
+function showAccount(view: AccountView) {
+  accountView.value = view
+  passwordPending.value = null
+  changePending.value = null
+  passwordNotice.value = ''
+  emailNotice.value = ''
+  Object.assign(passwordForm, { currentPassword: '', newPassword: '', confirmPassword: '', code: '' })
+  Object.assign(emailForm, { currentPassword: '', targetEmail: '', code: '', oldCode: '' })
+  void nextTick(() => {
+    accountHeading.value?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  })
+}
+
+function navigatePanel(title: string) {
+  if (panel.value === '个人中心' && accountView.value !== 'overview') {
+    if (submitting.value) return
+    showAccount('overview')
+  }
+  panel.value = title
+  window.scrollTo(0, 0)
+}
+const panel = ref('课程作业')
+const links = [
+  ['课程作业', BookOpen],
+  ['助教授权', ShieldCheck],
+  ['个人中心', UserRound],
+] as const
+const activeForm = ref('')
 const teachingCourses = computed(() => (profile.value?.courses ?? []).filter((course) => course.role === 'teacher'))
 const activationPending = ref<PendingCode | null>(null)
 const changePending = ref<PendingCode | null>(null)
@@ -33,7 +68,6 @@ const emailNotice = ref('')
 const passwordNotice = ref('')
 const recoveryNotice = ref('')
 const submitting = ref(false)
-const health = ref('')
 
 const loginForm = reactive({ login: '', password: '' })
 const recoveryForm = reactive({ login: '', code: '', newPassword: '' })
@@ -92,6 +126,8 @@ function messageOf(error: unknown): string {
 
 // 任何接口返回 401 都回到登录页，并清空上一位用户的个人信息与未完成请求。
 function resetToLogin(message: string) {
+  accountView.value = 'overview'
+  panel.value = '课程作业'
   newPage()
   session.value = null
   activation.value = null
@@ -166,7 +202,7 @@ async function loadProfile() {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     notice.value = messageOf(error)
@@ -226,7 +262,7 @@ async function submitPassword() {
   }
   if (!firstChange) {
     if (!passwordPending.value) {
-      passwordNotice.value = '请先发送改密验证码'
+      passwordNotice.value = '请先发送验证码'
       return
     }
     if (!passwordForm.code) {
@@ -261,7 +297,7 @@ async function submitPassword() {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     if (error instanceof ApiError && error.status === 409) {
@@ -300,13 +336,13 @@ async function requestPasswordCode() {
     }
     passwordPending.value = pending
     passwordForm.code = ''
-    passwordNotice.value = '验证码已发送至已验证邮箱。'
+    passwordNotice.value = '验证码已发送。'
   } catch (error) {
     if (authAborted(error, gen)) {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     // 429 与其他失败都保留原请求和输入框，用户可直接重试。
@@ -316,11 +352,11 @@ async function requestPasswordCode() {
   }
 }
 
-// 待绑阶段：申请激活码并确认目标邮箱。中断后重新登录仍停在本页。
+// 待绑阶段：申请激活码并确认邮箱。中断后重新登录仍停在本页。
 async function requestActivationCode() {
   emailNotice.value = ''
   if (!pendingForm.currentPassword || !pendingForm.targetEmail) {
-    emailNotice.value = '请填写当前密码与目标邮箱'
+    emailNotice.value = '请填写密码和邮箱'
     return
   }
   const { signal, gen } = beginAuth()
@@ -338,13 +374,13 @@ async function requestActivationCode() {
     }
     activationPending.value = { ...pending, targetEmail }
     pendingForm.code = ''
-    emailNotice.value = `验证码已发送至 ${targetEmail}，请在有效期前输入。`
+    emailNotice.value = `验证码已发送。`
   } catch (error) {
     if (authAborted(error, gen)) {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     emailNotice.value = messageOf(error)
@@ -389,7 +425,7 @@ async function confirmActivation() {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     if (error instanceof ApiError && error.status === 409) {
@@ -407,7 +443,7 @@ async function confirmActivation() {
 async function requestEmailCode() {
   emailNotice.value = ''
   if (!emailForm.currentPassword || !emailForm.targetEmail) {
-    emailNotice.value = '请填写当前密码与目标邮箱'
+    emailNotice.value = '请填写密码和邮箱'
     return
   }
   const { signal, gen } = beginAuth()
@@ -426,13 +462,13 @@ async function requestEmailCode() {
     changePending.value = { ...pending, targetEmail }
     emailForm.code = ''
     emailForm.oldCode = ''
-    emailNotice.value = `验证码已分别发送至原邮箱与 ${targetEmail}。`
+    emailNotice.value = `验证码已发送至新旧邮箱。`
   } catch (error) {
     if (authAborted(error, gen)) {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     emailNotice.value = messageOf(error)
@@ -468,7 +504,7 @@ async function confirmEmailChange() {
     emailForm.code = ''
     emailForm.oldCode = ''
     profile.value = next
-    emailNotice.value = '邮箱已更换，下次登录显示新地址。'
+    emailNotice.value = '邮箱已更换'
     submitting.value = false
     newPage()
   } catch (error) {
@@ -476,7 +512,7 @@ async function confirmEmailChange() {
       return
     }
     if (error instanceof ApiError && error.status === 401) {
-      resetToLogin('会话已过期，请重新登录')
+      resetToLogin('登录已过期，请重新登录')
       return
     }
     if (error instanceof ApiError && error.status === 409) {
@@ -502,7 +538,7 @@ async function requestRecovery() {
     if (gen !== authGeneration) {
       return
     }
-    recoveryNotice.value = '如账号可找回，验证码已发送至已验证邮箱。'
+    recoveryNotice.value = '如账号可找回，验证码已发送。'
   } catch (error) {
     if (authAborted(error, gen)) {
       return
@@ -542,11 +578,11 @@ async function logout() {
   submitting.value = true
   try {
     await sessionApi.logout()
-    resetToLogin('已退出登录')
+    resetToLogin('')
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       // 会话已在服务端失效，等价于退出成功。
-      resetToLogin('已退出登录')
+      resetToLogin('')
       return
     }
     submitting.value = false
@@ -554,30 +590,24 @@ async function logout() {
   }
 }
 
-onMounted(async () => {
-  await restore()
-  try {
-    const response = await fetch('/healthz')
-    const body = response.ok ? await response.json() : null
-    health.value = body?.status === 'ok' ? '服务在线' : '服务不可用'
-  } catch {
-    health.value = '服务不可用'
-  }
-})
+onMounted(restore)
 </script>
 
 <template>
-  <main>
-    <h1>研改</h1>
-    <p>课程作业互评与修订平台</p>
+  <main :class="phase === 'home' ? 'workspace' : 'auth'">
+    <aside v-if="phase !== 'home'" class="cover">
+      <BookOpenCheck :size="54" aria-hidden="true" />
+      <h1>研改</h1>
+      <p>课程作业互评与修订平台</p>
+    </aside>
 
     <section v-if="phase === 'checking'" aria-live="polite">
-      <p>正在确认登录状态…</p>
+      <p>加载中…</p>
     </section>
 
     <section v-else-if="phase === 'login'">
       <h2>登录</h2>
-      <form @submit.prevent="submitLogin">
+      <form @submit.capture="activeForm = 'submitLogin'" @submit.prevent="submitLogin">
         <label>
           学号或工号
           <input v-model="loginForm.login" autocomplete="username" required />
@@ -586,22 +616,27 @@ onMounted(async () => {
           密码
           <input v-model="loginForm.password" type="password" autocomplete="current-password" required />
         </label>
-        <button type="submit" :disabled="submitting">登录</button>
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'submitLogin'">
+          <LoaderCircle v-if="submitting && activeForm === 'submitLogin'" class="spin" aria-hidden="true" />
+          {{ submitting ? '登录中…' : '登录' }}
+        </button>
       </form>
       <button type="button" class="secondary" @click="phase = 'recovery'">忘记密码</button>
     </section>
 
     <section v-else-if="phase === 'recovery'">
       <h2>找回密码</h2>
-      <p>验证码只会发送到该账号已验证的邮箱。为保护隐私，无论账号是否存在都显示同一提示。</p>
-      <form @submit.prevent="requestRecovery">
+      <form @submit.capture="activeForm = 'requestRecovery'" @submit.prevent="requestRecovery">
         <label>
           学号或工号
           <input v-model="recoveryForm.login" autocomplete="username" required />
         </label>
-        <button type="submit" :disabled="submitting">发送验证码</button>
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'requestRecovery'">
+          <LoaderCircle v-if="submitting && activeForm === 'requestRecovery'" class="spin" aria-hidden="true" />
+          发送验证码
+        </button>
       </form>
-      <form @submit.prevent="confirmRecovery">
+      <form @submit.capture="activeForm = 'confirmRecovery'" @submit.prevent="confirmRecovery">
         <label>
           验证码
           <input v-model="recoveryForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
@@ -610,18 +645,21 @@ onMounted(async () => {
           新密码
           <input v-model="recoveryForm.newPassword" type="password" autocomplete="new-password" minlength="8" required />
         </label>
-        <button type="submit" :disabled="submitting">重设密码</button>
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'confirmRecovery'">
+          <LoaderCircle v-if="submitting && activeForm === 'confirmRecovery'" class="spin" aria-hidden="true" />
+          重设密码
+        </button>
       </form>
       <p v-if="recoveryNotice" role="status">{{ recoveryNotice }}</p>
       <button type="button" class="secondary" @click="resetToLogin('')">返回登录</button>
     </section>
 
     <section v-else-if="phase === 'change'">
-      <h2>首次登录：设置新密码</h2>
-      <p>临时密码只能查询会话、修改密码或退出。改密后需要绑定邮箱才能进入课程。</p>
-      <form @submit.prevent="submitPassword">
+      <h2>设置新密码</h2>
+      <p>设置密码后，请绑定邮箱。</p>
+      <form @submit.capture="activeForm = 'submitPassword'" @submit.prevent="submitPassword">
         <label>
-          当前密码（临时密码）
+          临时密码
           <input v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" required />
         </label>
         <label>
@@ -632,34 +670,39 @@ onMounted(async () => {
           再次输入新密码
           <input v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
         </label>
-        <button type="submit" :disabled="submitting">保存并继续</button>
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'submitPassword'">
+          <LoaderCircle v-if="submitting && activeForm === 'submitPassword'" class="spin" aria-hidden="true" />
+          保存并继续
+        </button>
         <button type="button" class="secondary" :disabled="submitting" @click="logout">退出</button>
       </form>
     </section>
 
     <section v-else-if="phase === 'pending'">
       <h2>绑定邮箱</h2>
-      <p>激活完成前无法访问课程与作业。中断后可用新密码重新登录，继续本页。</p>
-      <form @submit.prevent="requestActivationCode">
+      <p>验证邮箱后即可进入课程。</p>
+      <form @submit.capture="activeForm = 'requestActivationCode'" @submit.prevent="requestActivationCode">
         <label>
           当前密码
           <input v-model="pendingForm.currentPassword" type="password" autocomplete="current-password" required />
         </label>
         <label>
-          目标邮箱
+          邮箱
           <input v-model="pendingForm.targetEmail" type="email" autocomplete="email" required />
         </label>
-        <button type="submit" :disabled="submitting">发送验证码</button>
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'requestActivationCode'">
+          <LoaderCircle v-if="submitting && activeForm === 'requestActivationCode'" class="spin" aria-hidden="true" />
+          {{ activationPending && pendingForm.targetEmail === activationPending.targetEmail ? '重新发送' : '发送验证码' }}
+        </button>
       </form>
-      <form v-if="activationPending" @submit.prevent="confirmActivation">
-        <p>正在验证 {{ activationPending.targetEmail }}，修改目标邮箱需重新发送验证码。</p>
+      <form v-if="activationPending && pendingForm.targetEmail === activationPending.targetEmail" @submit.capture="activeForm = 'confirmActivation'" @submit.prevent="confirmActivation">
         <label>
           验证码
           <input v-model="pendingForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
         </label>
-        <button type="submit" :disabled="submitting">确认激活</button>
-        <button type="button" class="secondary" :disabled="submitting" @click="requestActivationCode">
-          重新发送
+        <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'confirmActivation'">
+          <LoaderCircle v-if="submitting && activeForm === 'confirmActivation'" class="spin" aria-hidden="true" />
+          确认激活
         </button>
       </form>
       <p v-if="emailNotice" role="status">{{ emailNotice }}</p>
@@ -667,123 +710,150 @@ onMounted(async () => {
     </section>
 
     <section v-else>
-      <h2>个人中心</h2>
-      <p>{{ profile?.name ?? session?.name }} · {{ profile?.login ?? session?.login }}（只读）</p>
-      <p v-if="!profile" role="status">
-        资料尚未加载完成。
-        <button type="button" class="secondary" :disabled="submitting" @click="loadProfile">重新加载</button>
+      <nav class="rail" aria-label="主导航">
+        <strong>研改</strong>
+        <template v-for="[title, icon] in links" :key="title">
+          <button v-if="title !== '助教授权' || teachingCourses.length"
+            :aria-current="panel === title ? 'page' : undefined" :disabled="submitting" @click="navigatePanel(title)">
+            <component :is="icon" :size="23" aria-hidden="true" />
+            {{ title }}
+          </button>
+        </template>
+        <button :disabled="submitting" @click="logout"><LogOut :size="19" aria-hidden="true" />退出登录</button>
+      </nav>
+      <header class="page-head">
+        <div id="course-toggle" v-show="panel === '课程作业'"></div><h1 :key="panel">{{ panel }}</h1>
+        <button class="secondary user" :disabled="submitting" @click="navigatePanel('个人中心')"><span aria-hidden="true">{{ (profile?.name ?? session?.name ?? "").slice(0,1) }}</span>{{ profile?.name ?? session?.name }}</button>
+      </header>
+      <p v-if="!profile && !notice" role="status">
+        加载中…
       </p>
 
+      <div data-pane v-show="panel === '课程作业'">
       <Coursework
         v-if="profile"
         :key="profile.accountId"
         :courses="profile.courses"
-        @session-expired="resetToLogin('会话已过期，请重新登录')"
+        @session-expired="resetToLogin('登录已过期，请重新登录')"
       />
+      </div>
 
+      <div data-pane v-show="panel === '助教授权'">
       <GrantSettings
         v-if="teachingCourses.length"
         :key="profile?.accountId"
         :courses="teachingCourses"
-        @session-expired="resetToLogin('会话已过期，请重新登录')"
+        @session-expired="resetToLogin('登录已过期，请重新登录')"
       />
+      </div>
 
-      <h3>邮箱</h3>
-      <p>已验证邮箱：{{ profile?.email ?? '未绑定' }}</p>
-      <form @submit.prevent="requestEmailCode">
-        <label>
-          当前密码
-          <input v-model="emailForm.currentPassword" type="password" autocomplete="current-password" required />
-        </label>
-        <label>
-          新邮箱
-          <input v-model="emailForm.targetEmail" type="email" autocomplete="email" required />
-        </label>
-        <button type="submit" :disabled="submitting">发送验证码</button>
-      </form>
-      <form v-if="changePending" @submit.prevent="confirmEmailChange">
-        <p>正在更换为 {{ changePending.targetEmail }}，修改目标邮箱需重新发送验证码。</p>
-        <label>
-          新邮箱 {{ changePending.targetEmail }} 收到的验证码
-          <input v-model="emailForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
-        </label>
-        <label>
-          原邮箱 {{ profile?.email ?? '已验证邮箱' }} 收到的验证码
-          <input v-model="emailForm.oldCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
-        </label>
-        <button type="submit" :disabled="submitting">确认换绑</button>
-        <button type="button" class="secondary" :disabled="submitting" @click="requestEmailCode">
-          重新发送
-        </button>
-      </form>
-      <p v-if="emailNotice" role="status">{{ emailNotice }}</p>
+      <div data-pane v-if="panel === '个人中心'" class="account">
+        <section v-if="accountView === 'overview' && profile" class="overview">
+          <h2 ref="accountHeading" tabindex="-1">个人信息</h2>
+          <dl>
+            <div><dt>姓名</dt><dd>{{ profile.name }}</dd></div>
+            <div><dt>学号或工号</dt><dd>{{ profile.login }}</dd></div>
+            <div>
+              <dt>课程与身份</dt>
+              <dd>
+                <span v-if="!profile.courses.length">暂未加入课程</span>
+                <div v-for="course in profile.courses" :key="course.courseId" class="membership">
+                  {{ course.courseName }} <span>{{ roleNames[course.role] }}</span>
+                </div>
+              </dd>
+            </div>
+          </dl>
+          <h2>账号安全</h2>
+          <dl>
+            <div>
+              <dt><Mail aria-hidden="true" />绑定邮箱</dt>
+              <dd>{{ profile.email ?? '未绑定' }}</dd>
+              <dd><button @click="showAccount('email')">更换邮箱</button></dd>
+            </div>
+            <div>
+              <dt><KeyRound aria-hidden="true" />登录密码</dt>
+              <dd class="password-action"><button @click="showAccount('password')">修改密码</button></dd>
+            </div>
+          </dl>
+        </section>
+        <template v-else-if="accountView !== 'overview'">
+          <button class="back" :disabled="submitting" @click="showAccount('overview')">
+            <ArrowLeft aria-hidden="true" />返回个人信息
+          </button>
+          <h2 ref="accountHeading" tabindex="-1">{{ accountView === 'email' ? '更换邮箱' : '修改密码' }}</h2>
+          <section v-if="accountView === 'email'">
+            <p>当前邮箱：{{ profile?.email ?? '未绑定' }}</p>
+            <form @submit.capture="activeForm = 'requestEmailCode'" @submit.prevent="requestEmailCode">
+              <label>
+                当前密码
+                <input v-model="emailForm.currentPassword" type="password" autocomplete="current-password" required />
+              </label>
+              <label>
+                新邮箱
+                <input v-model="emailForm.targetEmail" type="email" autocomplete="email" required />
+              </label>
+              <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'requestEmailCode'">
+                <LoaderCircle v-if="submitting && activeForm === 'requestEmailCode'" class="spin" aria-hidden="true" />
+                {{ changePending && emailForm.targetEmail === changePending.targetEmail ? '重新发送' : '发送验证码' }}
+              </button>
+            </form>
+            <form v-if="changePending && emailForm.targetEmail === changePending.targetEmail" @submit.capture="activeForm = 'confirmEmailChange'" @submit.prevent="confirmEmailChange">
+              <label>
+                新邮箱验证码（{{ changePending.targetEmail }}）
+                <input v-model="emailForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+              </label>
+              <label>
+                原邮箱验证码
+                <input v-model="emailForm.oldCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+              </label>
+              <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'confirmEmailChange'">
+                <LoaderCircle v-if="submitting && activeForm === 'confirmEmailChange'" class="spin" aria-hidden="true" />
+                确认换绑
+              </button>
+            </form>
+            <p v-if="emailNotice" role="status">{{ emailNotice }}</p>
 
-      <h3>修改密码</h3>
-      <form @submit.prevent="requestPasswordCode">
-        <label>
-          当前密码
-          <input v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" required />
-        </label>
-        <button type="submit" :disabled="submitting">发送改密验证码</button>
-      </form>
-      <form @submit.prevent="submitPassword">
-        <label>
-          邮箱验证码
-          <input v-model="passwordForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
-        </label>
-        <label>
-          新密码
-          <input v-model="passwordForm.newPassword" type="password" autocomplete="new-password" minlength="8" required />
-        </label>
-        <label>
-          再次输入新密码
-          <input v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
-        </label>
-        <button type="submit" :disabled="submitting">保存新密码</button>
-      </form>
-      <p v-if="passwordNotice" role="status">{{ passwordNotice }}</p>
-
-      <button type="button" :disabled="submitting" @click="logout">退出登录</button>
+          </section>
+          <section v-else>
+            <form @submit.capture="activeForm = 'requestPasswordCode'" @submit.prevent="requestPasswordCode">
+              <label>
+                当前密码
+                <input v-model="passwordForm.currentPassword" type="password" autocomplete="current-password" required />
+              </label>
+              <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'requestPasswordCode'">
+                <LoaderCircle v-if="submitting && activeForm === 'requestPasswordCode'" class="spin" aria-hidden="true" />
+                发送验证码
+              </button>
+            </form>
+            <form v-if="passwordPending" @submit.capture="activeForm = 'submitPassword'" @submit.prevent="submitPassword">
+              <label>
+                邮箱验证码
+                <input v-model="passwordForm.code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+              </label>
+              <label>
+                新密码
+                <input v-model="passwordForm.newPassword" type="password" autocomplete="new-password" minlength="8" required />
+              </label>
+              <label>
+                再次输入新密码
+                <input v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+              </label>
+              <button type="submit" class="primary" :disabled="submitting" :aria-busy="submitting && activeForm === 'submitPassword'">
+                <LoaderCircle v-if="submitting && activeForm === 'submitPassword'" class="spin" aria-hidden="true" />
+                保存新密码
+              </button>
+            </form>
+            <p v-if="passwordNotice" role="status">{{ passwordNotice }}</p>
+          </section>
+        </template>
+      </div>
     </section>
 
-    <p v-if="notice" role="alert">{{ notice }}</p>
-    <p role="status">{{ health }}</p>
+    <p v-if="notice" role="alert">
+      {{ notice }}
+      <button v-if="phase === 'home' && !profile" :disabled="submitting" @click="notice = ''; loadProfile()">重试</button>
+    </p>
   </main>
 </template>
 
-<style>
-body {
-  margin: 2rem;
-  font-family: 'Instrument Sans', system-ui, sans-serif;
-}
-
-form {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 22rem;
-}
-
-label {
-  display: grid;
-  gap: 0.25rem;
-}
-
-input {
-  padding: 0.4rem 0.5rem;
-  font: inherit;
-}
-
-button {
-  padding: 0.45rem 0.9rem;
-  font: inherit;
-  width: fit-content;
-}
-
-button.secondary {
-  background: transparent;
-}
-
-[role='alert'] {
-  color: #a12222;
-}
-</style>
+<style src="./workspace.css"></style>

@@ -19,6 +19,7 @@ import (
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/identity"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/mail"
 	"github.com/CasttiFlorenz/software-engineering-course-design/internal/storage"
+	"github.com/CasttiFlorenz/software-engineering-course-design/internal/submission"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -78,6 +79,36 @@ func run() error {
 	}()
 	defer func() { cancelMaintenance(); <-maintenanceDone }()
 
+	submissions := submission.New(pool, files)
+	// 先补偿停机期间到期的作品，随后独立于文件清理任务定时复核。
+	scan := func() {
+		scanCtx, cancelScan := context.WithTimeout(maintenanceCtx, 20*time.Second)
+		defer cancelScan()
+		n, err := submissions.SealDue(scanCtx)
+		if err != nil && maintenanceCtx.Err() == nil {
+			log.Print("到期作品封存未完成，下轮重试")
+		}
+		if n > 0 {
+			log.Printf("封存完成：%d", n)
+		}
+	}
+	scan()
+	sealDone := make(chan struct{})
+	go func() {
+		defer close(sealDone)
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-maintenanceCtx.Done():
+				return
+			case <-ticker.C:
+				scan()
+			}
+		}
+	}()
+	defer func() { cancelMaintenance(); <-sealDone }()
+
 	accounts := identity.New(pool)
 	// 邮件配置由运行环境注入；缺少密钥时不注册发送能力，接口返回 503 且不改动绑定。
 	if apiKey := os.Getenv("RESEND_API_KEY"); apiKey != "" {
@@ -95,6 +126,7 @@ func run() error {
 		Addr: address,
 		Handler: httpapi.NewHandler(checkReady, accounts,
 			httpapi.WithWorkFiles(files, fileDB),
+			httpapi.WithSubmissions(submissions),
 			httpapi.WithAccounts(accounts),
 			httpapi.WithGrants(access.NewGrants(pool)),
 			httpapi.WithAssignments(assignment.New(pool)),
