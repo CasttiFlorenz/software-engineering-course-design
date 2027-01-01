@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import GrantSettings from './features/access/GrantSettings.vue'
 import {
   ApiError,
   accountApi,
@@ -22,6 +23,7 @@ const phase = ref<Phase>('checking')
 const activation = ref<ActivationState | null>(null)
 const session = ref<SessionView | null>(null)
 const profile = ref<Profile | null>(null)
+const teachingCourses = computed(() => (profile.value?.courses ?? []).filter((course) => course.role === 'teacher'))
 const activationPending = ref<PendingCode | null>(null)
 const changePending = ref<PendingCode | null>(null)
 const passwordPending = ref<EmailPending | null>(null)
@@ -678,6 +680,13 @@ onMounted(async () => {
         </li>
       </ul>
       <p v-else>暂未加入课程。</p>
+
+      <GrantSettings
+        v-if="teachingCourses.length"
+        :key="profile?.accountId"
+        :courses="teachingCourses"
+        @session-expired="resetToLogin('会话已过期，请重新登录')"
+      />
 
       <h3>邮箱</h3>
       <p>已验证邮箱：{{ profile?.email ?? '未绑定' }}</p>

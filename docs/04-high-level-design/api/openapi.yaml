@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 研改统一 API 契约
-  version: 0.3.0
+  version: 0.4.0
   description: |-
     覆盖 UC-01 至 UC-29，关联 #107、#142、#168。OD-04 引用 PR #110 固定提交 d609213fd3432a0452a899e649b2d2b2c8de23fe，原契约不作修改。
     UC-24 至 UC-29 由 identity.yaml 定义。登录及自助找回免会话。受限会话仅可查会话、退出及执行当前激活步骤。
@@ -39,6 +39,69 @@ paths:
   /api/courses/{courseId}/members/import: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1import'}
   /api/courses/{courseId}/members/{memberId}: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1{memberId}'}
   /api/courses/{courseId}/members/{memberId}/temporary-password: {$ref: './identity.yaml#/paths/~1api~1courses~1{courseId}~1members~1{memberId}~1temporary-password'}
+  /api/courses/{courseId}/qa-grants:
+    parameters:
+    - name: courseId
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    get:
+      tags: [作业问答]
+      operationId: listAssignmentAnswerGrants
+      summary: 查询课程作业及助教答疑授权
+      responses:
+        '200':
+          description: 本课可设置答疑权限的作业、有效助教及其已授权的作业编号
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assignments, assistants]
+                properties:
+                  assignments:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title]
+                      properties:
+                        id: {type: integer, format: int64}
+                        title: {type: string}
+                  assistants:
+                    type: array
+                    items:
+                      type: object
+                      required: [memberId, name, grantedAssignmentIds]
+                      properties:
+                        memberId: {type: integer, format: int64}
+                        name: {type: string}
+                        grantedAssignmentIds:
+                          type: array
+                          items: {type: integer, format: int64}
+        '400': {description: 课程编号无效}
+        '401': {description: 会话无效}
+        '403': {description: 受限会话或无本课作业管理权限}
+    put:
+      tags: [作业问答]
+      operationId: setAssignmentAnswerGrant
+      summary: 授予或撤销指定助教在单份作业的答疑权限
+      description: 只有本课具备作业管理权限的有效教师可操作。仅记录实际改变，重复请求可安全重试。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assignmentId, memberId, granted]
+              properties:
+                assignmentId: {type: integer, format: int64, minimum: 1}
+                memberId: {type: integer, format: int64, minimum: 1}
+                granted: {type: boolean}
+      responses:
+        '204': {description: 请求的授权状态已生效}
+        '400': {description: 参数无效}
+        '401': {description: 会话无效}
+        '403': {description: 来源不允许、会话受限、教师授权不足或作业与助教不可用}
   /api/courses/{courseId}/assignments: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1courses~1{courseId}~1assignments'}
   /api/assignments/{assignmentId}: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}'}
   /api/assignments/{assignmentId}/publish: {$ref: 'https://raw.githubusercontent.com/CasttiFlorenz/software-engineering-course-design/d609213fd3432a0452a899e649b2d2b2c8de23fe/docs/design/api/course-submission.yaml#/paths/~1api~1assignments~1{assignmentId}~1publish'}

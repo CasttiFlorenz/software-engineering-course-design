@@ -65,6 +65,8 @@ psql -X -c 'SELECT r.assignment_id,r.id AS requirement_id,r.version_no,r.title,a
 | `000001` | `accounts.login` 为唯一文本，`name` 必填，`must_change` 默认真。写会话时显式传入 `restricted`，只存令牌摘要。通过 `course_members(course_id, account_id)` 取得成员 ID 和权限。同一账号在不同班级可有不同角色。 |
 | `000002` | 作业先写 `draft_content`，发布时追加要求、格式、维度，清空草稿并设置 `current_requirement_version_id`。答疑权限查 `assignment_qa_staff`。答复按问题保存版本，只有一条当前答复，指定名单随答复版本保存。 |
 | `000003` | `stored_files` 登记私有键、大小、媒体类型和摘要。交稿时写入 `work_versions.assignment_id` 和当时的 `requirement_version_id`。回执引用作品版本，当前稿和封存稿必须属于该提交。重复请求按账号、方法、资源和请求键隔离。 |
+| `000004` | 账号激活阶段及新旧邮箱验证码的分组。 |
+| `000005` | `assignment_qa_grant_audit` 记录作业答疑权的实际授权和撤销。权限仍存于 `assignment_qa_staff`。 |
 
 账号服务须检查账号启用、会话未撤销且未到期。`restricted` 或 `must_change` 为真时只能查会话、改密和退出。改密时在一个事务内更新密码哈希、清除首次标记、撤销旧会话并签发新会话。教师重置时恢复首次标记并撤销旧会话及未完成的验证。
 
@@ -97,7 +99,7 @@ psql -X -v ON_ERROR_STOP=1 -d $source -c $query
 psql -X -v ON_ERROR_STOP=1 -d $target -c $query
 ```
 
-逐列比对同一回执的数据，检查迁移版本和文件可读性后再切换。导入名单本身不生成交稿，空结果不能证明恢复有效。下节集成测试会写入一份带回执和封存引用的样本再恢复。配对的回退脚本按 000003 → 000001 删除业务表，须在同一事务中删除对应的 `schema_migrations` 记录，见 [testRollback](../cmd/db/postgres_test.go)。回退脚本仅在一次性测试库验证，已有业务数据时使用备份恢复。
+逐列比对同一回执的数据，检查迁移版本和文件可读性后再切换。导入名单本身不生成交稿，空结果不能证明恢复有效。下节集成测试会写入一份带回执和封存引用的样本再恢复。配对的回退脚本按版本降序执行，须在同一事务中删除对应的 `schema_migrations` 记录，见 [testRollback](../cmd/db/postgres_test.go)。回退脚本仅在一次性测试库验证，已有业务数据时使用备份恢复。
 
 ## 6. 自动验证
 

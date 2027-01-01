@@ -130,13 +130,16 @@ func TestPostgres(t *testing.T) {
 		must(t, db.QueryRow(ctx, "SELECT password_hash FROM accounts WHERE login='001'").Scan(&hash))
 		must(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)))
 	})
+	t.Run("qa-grant-management", func(t *testing.T) {
+		testGrantManagement(t, newDatabase(t, admin, "_test"))
+	})
 	t.Run("fixtures", func(t *testing.T) {
 		ctx := t.Context()
 		db := newDatabase(t, admin, "_test")
 		for range 2 {
 			must(t, execute(ctx, db, "migrate"))
 		}
-		check(t, db, `SELECT array_agg(version ORDER BY version)=ARRAY['000001','000002','000003','000004'] FROM schema_migrations`)
+		check(t, db, `SELECT array_agg(version ORDER BY version)=ARRAY['000001','000002','000003','000004','000005'] FROM schema_migrations`)
 		for _, row := range testRoster {
 			t.Setenv("YANGAI_TEST_PASSWORD_"+row.login, rand.Text())
 		}
@@ -238,11 +241,12 @@ func testRestore(t *testing.T, admin, db *pgx.Conn) {
 	must(t, execute(t.Context(), restored, "migrate"))
 }
 
-func testRollback(t *testing.T, db *pgx.Conn) {	t.Helper()
+func testRollback(t *testing.T, db *pgx.Conn) {
+	t.Helper()
 	files, err := filepath.Glob("../../migrations/*.down.sql")
 	must(t, err)
-	if len(files) != 4 {
-		t.Fatalf("expected four rollback scripts, found %d", len(files))
+	if len(files) != 5 {
+		t.Fatalf("expected five rollback scripts, found %d", len(files))
 	}
 	for i := len(files) - 1; i >= 0; i-- {
 		sql, err := os.ReadFile(files[i])
@@ -261,7 +265,7 @@ func testRollback(t *testing.T, db *pgx.Conn) {	t.Helper()
 	check(t, db, "SELECT NOT EXISTS (SELECT FROM pg_tables WHERE schemaname='public' AND tablename<>'schema_migrations')")
 	check(t, db, "SELECT NOT EXISTS (SELECT FROM schema_migrations)")
 	must(t, execute(t.Context(), db, "migrate"))
-	check(t, db, "SELECT count(*)=4 AND to_regclass('submission_receipts') IS NOT NULL FROM schema_migrations")
+	check(t, db, "SELECT count(*)=5 AND to_regclass('submission_receipts') IS NOT NULL AND to_regclass('assignment_qa_grant_audit') IS NOT NULL FROM schema_migrations")
 }
 
 // TestActivationRollback 覆盖带在途双码与找回码时的 000004 升级、回退与再升级：
@@ -290,11 +294,11 @@ func TestActivationRollback(t *testing.T) {
         INSERT INTO email_verifications(account_id, group_id, purpose, target_email, code_hash, created_at, expires_at, accepted_at)
         SELECT $1, g.id, r.purpose, r.target, 'hash', now(), now()+interval '10 minutes', now() FROM g, rows r`,
 		accountID)
-		must(t, err)
+	must(t, err)
 	_, err = db.Exec(ctx, `INSERT INTO email_verifications(account_id, group_id, purpose, target_email, code_hash, created_at, expires_at, accepted_at)
         VALUES ($1, gen_random_uuid(), 'recover', 'r1@example.invalid', 'hash', now(), now()+interval '10 minutes', now())`,
 		accountID)
-		must(t, err)
+	must(t, err)
 
 	down, err := os.ReadFile("../../migrations/000004_activation_state.down.sql")
 	must(t, err)
@@ -315,7 +319,7 @@ func TestActivationRollback(t *testing.T) {
 
 	// 再升级：只重放 000004，且旧码不会被重新启用。
 	must(t, execute(ctx, db, "migrate"))
-	check(t, db, `SELECT count(*)=4 FROM schema_migrations`)
+	check(t, db, `SELECT count(*)=5 FROM schema_migrations`)
 	check(t, db, `SELECT count(*)=1 FROM pg_indexes WHERE schemaname='public'
         AND indexname='one_pending_verification' AND indexdef LIKE '%(account_id, purpose)%'`)
 	check(t, db, `SELECT NOT EXISTS (SELECT FROM email_verifications WHERE consumed_at IS NULL AND invalidated_at IS NULL)`)
@@ -326,7 +330,7 @@ func TestActivationRollback(t *testing.T) {
         INSERT INTO email_verifications(account_id, group_id, purpose, target_email, code_hash, created_at, expires_at)
         SELECT $1, g.id, r.purpose, r.target, 'hash', now(), now()+interval '10 minutes' FROM g, rows r`,
 		accountID)
-		must(t, err)
+	must(t, err)
 	check(t, db, `SELECT count(*)=2 FROM email_verifications v JOIN accounts a ON a.id=v.account_id
         WHERE a.login='R1' AND v.purpose IN ('change_old','change_new') AND v.invalidated_at IS NULL`)
 }
